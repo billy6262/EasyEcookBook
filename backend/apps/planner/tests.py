@@ -2,8 +2,10 @@ from importlib import import_module
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase
 from rest_framework.test import APITestCase
 
+from apps.planner.aisles import AISLES, aisle_for
 from apps.planner.models import CookingLog, PlannedMeal, PlannedMealIngredient, ShoppingItem
 from apps.recipes.models import Ingredient, Recipe, RecipeIngredient
 
@@ -340,3 +342,24 @@ class IngredientListTests(APITestCase):
         self.assertEqual(empty.shopping_items.get().quantity, 2)
         fresh.refresh_from_db()
         self.assertEqual((fresh.status, fresh.shopping_items.get().quantity), ("planned", 4))
+
+
+class AisleTests(SimpleTestCase):
+    def test_guesses(self):
+        for name, aisle in {
+            "Green beans": "Produce",
+            "garlic cloves": "Produce",
+            "garlic powder": "Spices & Oils",
+            "Tomato": "Produce",
+            "tomato sauce": "Canned & Sauces",
+            "Hotdog buns": "Bakery",
+            "Hotdogs": "Meat & Seafood",
+            "eggplant": "Produce",
+            "Eggs": "Dairy & Eggs",
+            "ice cream": "Frozen",
+            "bread flour": "Pasta, Rice & Baking",
+            "pickled jalapeños": "Canned & Sauces",
+            "pep": "Other",
+        }.items():
+            self.assertEqual(aisle_for(name), aisle, name)
+            self.assertIn(aisle, AISLES)

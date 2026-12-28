@@ -47,6 +47,21 @@ export interface CookingLog {
   notes: string;
 }
 
+/** Store aisles, in the order they appear on the shopping list. The API assigns them. */
+export const AISLES = [
+  "Produce",
+  "Meat & Seafood",
+  "Dairy & Eggs",
+  "Bakery",
+  "Pasta, Rice & Baking",
+  "Canned & Sauces",
+  "Spices & Oils",
+  "Frozen",
+  "Drinks",
+  "Household",
+  "Other",
+];
+
 export interface ShoppingItem {
   id: number;
   planned_meal: number | null;
@@ -54,6 +69,7 @@ export interface ShoppingItem {
   ingredient_name: string;
   quantity: string | null;
   unit: string;
+  aisle: string;
   is_checked: boolean;
   is_auto_generated: boolean;
   added_at: string;

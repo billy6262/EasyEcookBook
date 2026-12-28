@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { plannerApi, type ShoppingItem } from "../../api/planner";
-import { AISLES, aisleFor } from "../../utils/aisles";
+import { AISLES, plannerApi, type ShoppingItem } from "../../api/planner";
 
 const VIEWS = { aisle: "Aisle", meal: "Meal", name: "A–Z" };
 type ViewMode = keyof typeof VIEWS;
@@ -19,6 +18,7 @@ interface MergedItem {
   /** Total per unit, since different units can't be added together. */
   amounts: Map<string, number>;
   is_checked: boolean;
+  aisle: string;
   ids: number[];
   sources: string[];
 }
@@ -32,6 +32,7 @@ function mergeItems(items: ShoppingItem[]): MergedItem[] {
       key,
       ingredient_name: item.ingredient_name,
       amounts: new Map(),
+      aisle: item.aisle,
       is_checked: true,
       ids: [],
       sources: [],
@@ -112,8 +113,8 @@ export default function ShoppingListPage() {
   const mergedGroups =
     viewMode === "aisle"
       ? AISLES.map((aisle) => ({
-          name: aisle as string,
-          items: mergedItems.filter((m) => aisleFor(m.ingredient_name) === aisle),
+          name: aisle,
+          items: mergedItems.filter((m) => m.aisle === aisle),
         })).filter((group) => group.items.length > 0)
       : [{ name: "", items: mergedItems }];
 
