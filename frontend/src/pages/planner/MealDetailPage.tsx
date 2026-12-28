@@ -276,7 +276,7 @@ export default function MealDetailPage() {
                   : advance()
               }
               disabled={advancing}
-              className="px-3 py-2 border border-green-300 text-green-700 rounded-lg text-sm font-medium hover:bg-green-50 disabled:opacity-50 transition-colors"
+              className="px-3 py-2 border border-green-300 text-green-700 dark:text-green-400 rounded-lg text-sm font-medium hover:bg-green-50 disabled:opacity-50 transition-colors"
             >
               {advancing ? "…" : nextLabel}
             </button>

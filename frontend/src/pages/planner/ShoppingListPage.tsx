@@ -56,6 +56,7 @@ export default function ShoppingListPage() {
   const queryClient = useQueryClient();
   const [viewMode, setViewMode] = useState<ViewMode>(loadView);
   const [newItem, setNewItem] = useState("");
+  const [readyMeals, setReadyMeals] = useState<string[]>([]);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["planner-shopping-global"],
@@ -77,8 +78,12 @@ export default function ShoppingListPage() {
   });
 
   const { mutate: clearChecked, isPending: clearing } = useMutation({
-    mutationFn: () => plannerApi.clearChecked(),
-    onSuccess: invalidate,
+    mutationFn: () => plannerApi.clearChecked().then((r) => r.data.ready),
+    onSuccess: (ready) => {
+      setReadyMeals(ready);
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["planner-meals"] });
+    },
   });
 
   const { mutate: addItem } = useMutation({
@@ -199,6 +204,19 @@ export default function ShoppingListPage() {
           )}
         </div>
       </div>
+
+      {readyMeals.length > 0 && (
+        <p
+          role="status"
+          className="mb-4 px-4 py-2 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg"
+        >
+          Everything's bought for {readyMeals.join(", ")}. Moved to{" "}
+          <Link to="/planner" className="font-medium underline">
+            Ready to Cook
+          </Link>
+          .
+        </p>
+      )}
 
       {isLoading ? (
         <div className="space-y-2">

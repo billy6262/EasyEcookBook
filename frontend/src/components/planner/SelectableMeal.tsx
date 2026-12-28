@@ -5,26 +5,22 @@ import StatusBadge from "./StatusBadge";
 interface Props {
   meal: PlannedMeal;
   selected: boolean;
-  /** Why this meal can't be selected. */
-  disabledReason?: string;
   onToggle: () => void;
 }
 
-export default function SelectableMeal({ meal, selected, disabledReason, onToggle }: Props) {
+export default function SelectableMeal({ meal, selected, onToggle }: Props) {
   return (
     <label
       className={clsx(
-        "flex items-start gap-3 rounded-xl border p-4 transition-colors",
+        "flex items-start gap-3 rounded-xl border p-4 cursor-pointer hover:border-green-400 transition-colors",
         selected
           ? "bg-green-50 dark:bg-green-900/30 border-green-500 ring-1 ring-green-500"
-          : "bg-white",
-        disabledReason ? "opacity-60" : "cursor-pointer hover:border-green-400"
+          : "bg-white"
       )}
     >
       <input
         type="checkbox"
         checked={selected}
-        disabled={!!disabledReason}
         onChange={onToggle}
         className="mt-0.5 w-5 h-5 rounded text-green-600 focus:ring-green-500 flex-shrink-0"
       />
@@ -33,8 +29,7 @@ export default function SelectableMeal({ meal, selected, disabledReason, onToggl
           {meal.display_name}
         </span>
         <span className="block text-xs text-gray-400 mt-1">
-          {disabledReason ??
-            `${meal.recipe_count ?? 0} recipe${meal.recipe_count === 1 ? "" : "s"}`}
+          {meal.recipe_count ?? 0} recipe{meal.recipe_count === 1 ? "" : "s"}
         </span>
       </span>
       <StatusBadge status={meal.status} className="flex-shrink-0" />

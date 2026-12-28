@@ -77,7 +77,7 @@ export default function CookedSection() {
               <button
                 onClick={() => again.mutate(meal)}
                 disabled={again.isPending}
-                className="text-xs font-medium px-3 py-2 border border-green-300 text-green-700 rounded-lg hover:bg-green-50 disabled:opacity-50 transition-colors"
+                className="text-xs font-medium px-3 py-2 border border-green-300 text-green-700 dark:text-green-400 rounded-lg hover:bg-green-50 disabled:opacity-50 transition-colors"
               >
                 {again.isSuccess && again.variables.id === meal.id
                   ? "✓ Added to Planned"

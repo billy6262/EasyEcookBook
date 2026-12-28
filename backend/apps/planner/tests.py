@@ -223,7 +223,8 @@ class IngredientListTests(APITestCase):
         ready, second = make(status="shopped"), make(status="shopped")
         theirs = make(status="shopped", created_by=other)
         template = make(status="shopped", is_template=True)
-        ids = [ready, theirs, template, self.meal_id]
+        cooked = make(status="cooked")
+        ids = [ready, theirs, template, cooked]
 
         self.assertEqual(self.post("meals/cook", {"ids": ids}).data, {"ids": [ready]})
         self.assertEqual(PlannedMeal.objects.get(pk=ready).status, "cooked")
@@ -234,6 +235,63 @@ class IngredientListTests(APITestCase):
         self.assertFalse(PlannedMeal.objects.filter(pk=second).exists())
         self.assertEqual(PlannedMeal.objects.filter(pk__in=ids).count(), 4)
         self.assertEqual(self.post("meals/remove", {}).status_code, 400)
+
+    def test_meal_becomes_ready_once_everything_is_ticked_and_cleared(self):
+        self.add_recipe(self.tart)
+        other_id = self.post("meals", {"name": "Other"}).data["id"]
+        self.post(f"meals/{other_id}/add-recipe", {"recipe_id": self.ribs.pk})
+        empty = PlannedMeal.objects.create(status="shopping", created_by=self.user)
+        self.post("meals/shop", {"ids": [self.meal_id, other_id]})
+        status_of = lambda pk: PlannedMeal.objects.get(pk=pk).status
+        mine = ShoppingItem.objects.filter(planned_meal=self.meal_id)
+        tick = lambda item, on=True: self.client.patch(
+            f"/api/planner/shopping/{item.pk}/", {"is_checked": on}, format="json"
+        )
+
+        ribs, lemon = mine.get(ingredient_name="Ribs"), mine.get(ingredient_name="Lemon")
+        tick(ribs)
+        self.assertEqual(self.post("shopping/clear-checked").data["ready"], [])
+        tick(lemon)
+        self.assertEqual(status_of(self.meal_id), "shopping")
+
+        # Unticking a cleared item puts it back on the list and holds the meal.
+        tick(ribs, False)
+        self.assertEqual(self.post("shopping/clear-checked").data["ready"], [])
+        self.assertEqual(status_of(self.meal_id), "shopping")
+        tick(ribs)
+        self.assertEqual(self.post("shopping/clear-checked").data["ready"], ["Sunday"])
+
+        meal = PlannedMeal.objects.get(pk=self.meal_id)
+        self.assertEqual(meal.status, "shopped")
+        self.assertIsNotNone(meal.shopped_at)
+        self.assertEqual((status_of(other_id), status_of(empty.pk)), ("shopping", "shopping"))
+        self.assertFalse(ShoppingItem.objects.get(planned_meal=other_id).is_checked)
+        self.assertEqual(self.items(), {"Ribs": 2})
+
+    def test_removing_the_last_item_to_buy_finishes_the_meal(self):
+        self.add_recipe(self.tart)
+        self.post("meals/shop", {"ids": [self.meal_id]})
+        ShoppingItem.objects.filter(ingredient_name="Ribs").update(is_checked=True)
+        self.post("shopping/clear-checked")
+        lemon = ShoppingItem.objects.get(ingredient_name="Lemon")
+        self.client.delete(f"/api/planner/shopping/{lemon.pk}/")
+        self.assertEqual(PlannedMeal.objects.get(pk=self.meal_id).status, "shopped")
+
+    def test_bulk_mark_shopped_and_stop_shopping(self):
+        other = User.objects.create_user(email="other@example.com", password="test-password")
+        theirs = PlannedMeal.objects.create(status="shopping", created_by=other)
+        shopping = PlannedMeal.objects.create(status="shopping", created_by=self.user)
+        cooked = PlannedMeal.objects.create(status="cooked", created_by=self.user)
+        ids = [self.meal_id, theirs.pk, shopping.pk, cooked.pk]
+
+        stopped = self.post("meals/stop-shopping", {"ids": ids}).data["ids"]
+        self.assertEqual(stopped, [shopping.pk])
+        self.post("meals/shop", {"ids": [shopping.pk]})
+        marked = self.post("meals/mark-shopped", {"ids": ids}).data["ids"]
+        self.assertCountEqual(marked, [self.meal_id, shopping.pk])
+        theirs.refresh_from_db()
+        cooked.refresh_from_db()
+        self.assertEqual((theirs.status, cooked.status), ("shopping", "cooked"))
 
     def test_undo_cooked(self):
         self.post(f"meals/{self.meal_id}/move", {"status": "shopped"})

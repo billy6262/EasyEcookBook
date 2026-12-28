@@ -67,14 +67,14 @@ def _copy_meal(source, *, user, **fields):
     return copy
 
 
-def _selected_meals(request, meal_status):
-    """The user's own meals in {ids: [...]} that have the given status."""
+def _selected_meals(request, *statuses):
+    """The user's own meals in {ids: [...]} that have one of the given statuses."""
     ids = request.data.get("ids")
     if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
         raise ValidationError({"detail": "ids must be a list of meal IDs."})
     return list(
         PlannedMeal.objects.filter(
-            created_by=request.user, id__in=ids, is_template=False, status=meal_status
+            created_by=request.user, id__in=ids, is_template=False, status__in=statuses
         )
     )
 
@@ -97,6 +97,30 @@ def _undo_cooked(meal):
             log.delete()
 
 
+def _finish_shopped_meals(user):
+    """
+    Move meals to Ready to Cook once every ingredient has been ticked off and
+    cleared from the shopping list. Returns the meals that moved.
+    """
+    outstanding = ShoppingItem.objects.filter(planned_meal=dj_models.OuterRef("pk")).exclude(
+        is_checked=True, is_cleared=True
+    )
+    finished = list(
+        PlannedMeal.objects.filter(
+            dj_models.Exists(ShoppingItem.objects.filter(planned_meal=dj_models.OuterRef("pk"))),
+            ~dj_models.Exists(outstanding),
+            created_by=user,
+            is_template=False,
+            status=PlannedMeal.STATUS_SHOPPING,
+        )
+    )
+    for meal in finished:
+        meal.status = PlannedMeal.STATUS_SHOPPED
+        meal.shopped_at = timezone.now()
+        meal.save(update_fields=["status", "shopped_at", "updated_at"])
+    return finished
+
+
 def _move_meal(meal, new_status):
     """Move a meal to planned, shopping or shopped, and its items with it."""
     old_status = meal.status
@@ -110,8 +134,10 @@ def _move_meal(meal, new_status):
             meal.shopped_at = timezone.now()
             # Items that never reached the shopping list don't need to appear on it.
             skipped = old_status == PlannedMeal.STATUS_PLANNED
-            items.update(is_checked=True, is_cleared=skipped)
-            if not skipped:
+            items.update(is_checked=True)
+            if skipped:
+                items.update(is_cleared=True)
+            else:
                 # The shopper likely picked up the same ingredients for other meals.
                 ShoppingItem.objects.filter(
                     user_id=meal.created_by_id,
@@ -279,6 +305,26 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
                 _move_meal(meal, PlannedMeal.STATUS_SHOPPING)
         return Response({"ids": [meal.pk for meal in meals]})
 
+    @action(detail=False, methods=["post"], url_path="mark-shopped")
+    def mark_shopped(self, request):
+        """Body: {ids: [...]}. Move planned or shopping meals to Ready to Cook."""
+        meals = _selected_meals(
+            request, PlannedMeal.STATUS_PLANNED, PlannedMeal.STATUS_SHOPPING
+        )
+        with transaction.atomic():
+            for meal in meals:
+                _move_meal(meal, PlannedMeal.STATUS_SHOPPED)
+        return Response({"ids": [meal.pk for meal in meals]})
+
+    @action(detail=False, methods=["post"], url_path="stop-shopping")
+    def stop_shopping(self, request):
+        """Body: {ids: [...]}. Take meals off the shopping list, back to planned."""
+        meals = _selected_meals(request, PlannedMeal.STATUS_SHOPPING)
+        with transaction.atomic():
+            for meal in meals:
+                _move_meal(meal, PlannedMeal.STATUS_PLANNED)
+        return Response({"ids": [meal.pk for meal in meals]})
+
     @action(detail=False, methods=["post"], url_path="cook")
     def cook(self, request):
         """Body: {ids: [...]}. Mark ready-to-cook meals as cooked, with a cook log each."""
@@ -290,8 +336,14 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="remove")
     def remove(self, request):
-        """Body: {ids: [...]}. Delete ready-to-cook meals."""
-        ids = [meal.pk for meal in _selected_meals(request, PlannedMeal.STATUS_SHOPPED)]
+        """Body: {ids: [...]}. Delete meals that haven't been cooked."""
+        meals = _selected_meals(
+            request,
+            PlannedMeal.STATUS_PLANNED,
+            PlannedMeal.STATUS_SHOPPING,
+            PlannedMeal.STATUS_SHOPPED,
+        )
+        ids = [meal.pk for meal in meals]
         PlannedMeal.objects.filter(pk__in=ids).delete()
         return Response({"ids": ids})
 
@@ -393,9 +445,19 @@ class ShoppingItemViewSet(viewsets.ModelViewSet):
         serializer.save(user=self.request.user, is_auto_generated=False)
 
     def perform_update(self, serializer):
-        serializer.save(planned_meal=serializer.instance.planned_meal)
+        extra = {"planned_meal": serializer.instance.planned_meal}
+        if serializer.validated_data.get("is_checked") is False:
+            # Unticking a cleared item means it still needs buying.
+            extra["is_cleared"] = False
+        serializer.save(**extra)
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            instance.delete()
+            _finish_shopped_meals(self.request.user)
 
     @action(detail=False, methods=["post"], url_path="clear-checked")
+    @transaction.atomic
     def clear_checked(self, request):
         checked = self._on_shopping_list(
             ShoppingItem.objects.filter(user=request.user, is_checked=True)
@@ -403,7 +465,10 @@ class ShoppingItemViewSet(viewsets.ModelViewSet):
         # Meals keep their ingredients; only the shopping list forgets them.
         cleared = checked.filter(planned_meal__isnull=False).update(is_cleared=True)
         deleted, _ = checked.filter(planned_meal__isnull=True).delete()
-        return Response({"deleted": deleted + cleared})
+        ready = _finish_shopped_meals(request.user)
+        return Response(
+            {"deleted": deleted + cleared, "ready": [meal.display_name for meal in ready]}
+        )
 
     @action(detail=False, methods=["post"], url_path="bulk-check")
     def bulk_check(self, request):

@@ -37,6 +37,16 @@ const BULK_ACTIONS = {
     done: (meals: string) => `Added ${meals} to your shopping list.`,
     error: "Couldn't add these to your shopping list. Please try again.",
   },
+  markShopped: {
+    run: plannerApi.markShopped,
+    done: (meals: string) => `Moved ${meals} to Ready to Cook.`,
+    error: "Couldn't mark these as shopped. Please try again.",
+  },
+  stopShopping: {
+    run: plannerApi.stopShopping,
+    done: (meals: string) => `Took ${meals} off your shopping list.`,
+    error: "Couldn't move these back to planned. Please try again.",
+  },
   cook: {
     run: plannerApi.cookMeals,
     done: (meals: string) => `Marked ${meals} as cooked.`,
@@ -152,11 +162,14 @@ export default function PlannerPage() {
 
   const selectable = {
     ready: sortedShopped,
-    planned: plannedMeals.filter((m) => m.status === "planned"),
+    planned: plannedMeals,
   };
-  const selectedIds = selection
-    ? selectable[selection.section].filter((m) => selection.ids.has(m.id)).map((m) => m.id)
+  const selectedMeals = selection
+    ? selectable[selection.section].filter((m) => selection.ids.has(m.id))
     : [];
+  const selectedIds = selectedMeals.map((m) => m.id);
+  const toShop = selectedMeals.filter((m) => m.status === "planned").map((m) => m.id);
+  const shopping = selectedMeals.filter((m) => m.status === "shopping").map((m) => m.id);
   const allSelected =
     selection !== null && selectedIds.length === selectable[selection.section].length;
 
@@ -183,7 +196,10 @@ export default function PlannerPage() {
         }
     );
 
-  const runBulk = (action: BulkAction) => bulk.mutate({ action, ids: selectedIds });
+  const runBulk = (action: BulkAction, ids = selectedIds) => bulk.mutate({ action, ids });
+  const confirmRemove = () =>
+    window.confirm(`Remove ${countMeals(selectedIds.length)}? This cannot be undone.`) &&
+    runBulk("remove");
   const bulkDisabled = selectedIds.length === 0 || bulk.isPending;
   const selectionBar = {
     allSelected,
@@ -198,11 +214,10 @@ export default function PlannerPage() {
         key={meal.id}
         meal={meal}
         selected={selection.ids.has(meal.id)}
-        disabledReason={meal.status === "shopping" ? "Already on your shopping list" : undefined}
         onToggle={() => toggle(meal.id)}
       />
     ) : (
-      <DraggableMeal key={meal.id} meal={meal}>
+      <DraggableMeal key={meal.id} meal={meal} onSelect={() => startSelecting(section, meal)}>
         <MealCard meal={meal} staleDays={staleDays} />
       </DraggableMeal>
     );
@@ -270,11 +285,7 @@ export default function PlannerPage() {
                     ✓ Cooked
                   </button>
                   <button
-                    onClick={() =>
-                      window.confirm(
-                        `Remove ${countMeals(selectedIds.length)}? This cannot be undone.`
-                      ) && runBulk("remove")
-                    }
+                    onClick={confirmRemove}
                     disabled={bulkDisabled}
                     className="px-3 py-2 border border-red-300 text-red-500 rounded-lg text-sm hover:bg-red-50 disabled:opacity-40 transition-colors"
                   >
@@ -350,22 +361,54 @@ export default function PlannerPage() {
             controls={
               selection?.section === "planned" ? (
                 <SelectionBar {...selectionBar}>
-                  <button
-                    onClick={() => runBulk("shop")}
-                    disabled={bulkDisabled}
-                    className="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-40 transition-colors whitespace-nowrap"
-                  >
-                    {bulk.isPending ? "Adding…" : `🛒 Shop for ${selectedIds.length || "…"}`}
-                  </button>
+                  {selectedIds.length === 0 && (
+                    <span className="flex-1 px-2 text-sm text-gray-500">Pick some meals</span>
+                  )}
+                  {toShop.length > 0 && (
+                    <button
+                      onClick={() => runBulk("shop", toShop)}
+                      disabled={bulkDisabled}
+                      className="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-40 transition-colors whitespace-nowrap"
+                    >
+                      🛒 Shop for {toShop.length}
+                    </button>
+                  )}
+                  {selectedIds.length > 0 && (
+                    <button
+                      onClick={() => runBulk("markShopped")}
+                      disabled={bulkDisabled}
+                      className="flex-1 px-3 py-2 border border-green-300 text-green-700 dark:text-green-400 rounded-lg text-sm font-medium hover:bg-green-50 disabled:opacity-40 transition-colors whitespace-nowrap"
+                    >
+                      ✓ Mark {selectedIds.length} shopped
+                    </button>
+                  )}
+                  {shopping.length > 0 && (
+                    <button
+                      onClick={() => runBulk("stopShopping", shopping)}
+                      disabled={bulkDisabled}
+                      className="px-3 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors whitespace-nowrap"
+                    >
+                      Move {shopping.length} back to planned
+                    </button>
+                  )}
+                  {selectedIds.length > 0 && (
+                    <button
+                      onClick={confirmRemove}
+                      disabled={bulkDisabled}
+                      className="px-3 py-2 border border-red-300 text-red-500 rounded-lg text-sm hover:bg-red-50 disabled:opacity-40 transition-colors"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </SelectionBar>
-              ) : selectable.planned.length > 0 ? (
+              ) : (
                 <button
                   onClick={() => startSelecting("planned")}
                   className="text-sm text-green-600 hover:underline mb-3"
                 >
-                  Select meals to shop for
+                  Select meals
                 </button>
-              ) : null
+              )
             }
           >
             {plannedMeals.map((meal) => renderMeal("planned", meal))}

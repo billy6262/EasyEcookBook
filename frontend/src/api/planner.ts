@@ -135,6 +135,12 @@ export const plannerApi = {
   shopMeals: (ids: number[]) =>
     apiClient.post<{ ids: number[] }>("/planner/meals/shop/", { ids }),
 
+  markShopped: (ids: number[]) =>
+    apiClient.post<{ ids: number[] }>("/planner/meals/mark-shopped/", { ids }),
+
+  stopShopping: (ids: number[]) =>
+    apiClient.post<{ ids: number[] }>("/planner/meals/stop-shopping/", { ids }),
+
   cookMeals: (ids: number[]) =>
     apiClient.post<{ ids: number[] }>("/planner/meals/cook/", { ids }),
 
@@ -178,7 +184,9 @@ export const plannerApi = {
   deleteShoppingItem: (id: number) =>
     apiClient.delete(`/planner/shopping/${id}/`),
 
-  clearChecked: () => apiClient.post("/planner/shopping/clear-checked/"),
+  /** `ready` names the meals that moved to Ready to Cook because they are fully shopped. */
+  clearChecked: () =>
+    apiClient.post<{ deleted: number; ready: string[] }>("/planner/shopping/clear-checked/"),
 
   bulkCheck: (ids: number[], checked: boolean) =>
     apiClient.post("/planner/shopping/bulk-check/", { ids, checked }),
