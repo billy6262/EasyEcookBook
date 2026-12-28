@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.planner.aisles import aisle_for
 from apps.planner.models import (
     CookingLog,
     PlannedMeal,
@@ -83,15 +84,19 @@ class PlannedMealDetailSerializer(serializers.ModelSerializer):
 
 class ShoppingItemSerializer(serializers.ModelSerializer):
     planned_meal_name = serializers.SerializerMethodField()
+    aisle = serializers.SerializerMethodField()
 
     class Meta:
         model = ShoppingItem
         fields = [
             "id", "planned_meal", "planned_meal_name",
-            "ingredient_name", "quantity", "unit",
+            "ingredient_name", "quantity", "unit", "aisle",
             "is_checked", "is_auto_generated", "added_at",
         ]
         read_only_fields = ["is_auto_generated", "added_at", "planned_meal_name"]
+
+    def get_aisle(self, obj: ShoppingItem) -> str:
+        return aisle_for(obj.ingredient_name)
 
     def get_planned_meal_name(self, obj: ShoppingItem) -> str | None:
         if obj.planned_meal_id:
