@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { plannerApi } from "../../api/planner";
+import { useKeepInViewport } from "../../hooks/useKeepInViewport";
 
 interface Props {
   recipeId: number;
@@ -62,6 +63,7 @@ export default function AddToMealButton({ recipeId, buttonClassName }: Props) {
   });
 
   const isPending = adding || creating;
+  const popoverRef = useKeepInViewport<HTMLDivElement>(open, isFetching);
 
   if (successMsg) {
     return (
@@ -77,14 +79,17 @@ export default function AddToMealButton({ recipeId, buttonClassName }: Props) {
         type="button"
         disabled={isPending}
         onClick={() => setOpen((o) => !o)}
-        className={buttonClassName ?? "text-xs bg-white border border-gray-200 rounded-full px-2.5 py-1 text-gray-500 hover:border-green-400 hover:text-green-600 transition-colors shadow-sm disabled:opacity-50 whitespace-nowrap"}
+        className={buttonClassName ?? "text-xs bg-white border border-gray-200 rounded-full px-3 py-1.5 text-gray-500 hover:border-green-400 hover:text-green-600 transition-colors shadow-sm disabled:opacity-50 whitespace-nowrap"}
         title="Add to a meal plan"
       >
         {isPending ? "…" : "🍽 + Plan"}
       </button>
 
       {open && (
-        <div className="absolute right-0 bottom-full mb-1 bg-white border rounded-xl shadow-lg py-1 min-w-44 max-w-60 z-30">
+        <div
+          ref={popoverRef}
+          className="absolute right-0 bottom-full mb-1 bg-white border rounded-xl shadow-lg py-1 w-max min-w-44 max-w-60 max-h-72 overflow-y-auto z-30"
+        >
           {isFetching ? (
             <p className="text-xs text-gray-400 px-3 py-2">Loading…</p>
           ) : upcomingMeals.length > 0 ? (

@@ -53,7 +53,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="bg-white border rounded-xl p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-gray-700">Read-only demo</h2>
             <p className="text-xs text-gray-400">
@@ -63,7 +63,10 @@ export default function SettingsPage() {
           <button
             disabled={!isSuper || update.isPending}
             onClick={() => update.mutate({ demo_enabled: !data.demo_enabled })}
-            className={`relative w-12 h-6 rounded-full transition-colors ${
+            role="switch"
+            aria-checked={data.demo_enabled}
+            aria-label="Read-only demo"
+            className={`relative flex-shrink-0 w-12 h-6 rounded-full transition-colors ${
               data.demo_enabled ? "bg-green-600" : "bg-gray-300"
             } disabled:opacity-50 disabled:cursor-not-allowed`}
           >

@@ -72,12 +72,12 @@ export default function CollectionsListPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b mb-6">
+      <div className="flex sm:gap-1 border-b mb-6 overflow-x-auto">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setScope(tab.key)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            className={`px-3 sm:px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
               scope === tab.key
                 ? "border-green-600 text-green-600"
                 : "border-transparent text-gray-500 hover:text-gray-700"

@@ -77,7 +77,8 @@ export default function TagsInput({ value, onChange }: Props) {
               <button
                 type="button"
                 onClick={() => removeTag(tag.id)}
-                className="text-green-600 hover:text-green-900 leading-none text-base"
+                aria-label={`Remove ${tag.name}`}
+                className="text-green-600 hover:text-green-900 leading-none text-lg px-1.5 py-1 -my-1 -mr-1.5"
               >
                 ×
               </button>

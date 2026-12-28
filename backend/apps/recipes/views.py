@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 from apps.core.demo import effective_user
 from apps.search.meilisearch_client import search_recipe_ids
+from apps.planner.ingredients import refresh_recipe
 from apps.recipes.models import (
     Category,
     Collection,
@@ -141,6 +142,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
                     notes=item.get("notes", ""),
                     order=item.get("order", i),
                 )
+            refresh_recipe(recipe)
 
         return Response(RecipeDetailSerializer(recipe, context={"request": request}).data)
 

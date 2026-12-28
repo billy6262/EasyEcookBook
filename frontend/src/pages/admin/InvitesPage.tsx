@@ -75,13 +75,13 @@ export default function InvitesPage() {
       </div>
 
       {/* List */}
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="bg-white border rounded-xl overflow-x-auto">
         {isLoading ? (
           <div className="p-5 text-gray-400">Loading…</div>
         ) : data?.length === 0 ? (
           <div className="p-5 text-gray-400">No invites yet.</div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-gray-50 text-gray-500 text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">Uses</th>
@@ -116,13 +116,13 @@ export default function InvitesPage() {
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => copyLink(inv)}
-                        className="px-3 py-1 border rounded-lg text-xs hover:bg-gray-50"
+                        className="px-3 py-2 sm:py-1 border rounded-lg text-xs hover:bg-gray-50"
                       >
                         {copiedId === inv.id ? "Copied!" : "Copy link"}
                       </button>
                       <button
                         onClick={() => revoke.mutate(inv.id)}
-                        className="px-3 py-1 border border-red-200 text-red-600 rounded-lg text-xs hover:bg-red-50"
+                        className="px-3 py-2 sm:py-1 border border-red-200 text-red-600 rounded-lg text-xs hover:bg-red-50"
                       >
                         Revoke
                       </button>

@@ -42,7 +42,7 @@ function SortableStepRow({ row, index, onChange, onRemove }: RowProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className="flex gap-3 items-start bg-white border rounded-lg px-3 py-3"
+      className="flex gap-2 sm:gap-3 items-start bg-white border rounded-lg px-2 sm:px-3 py-3"
     >
       {/* Step number */}
       <span className="flex-shrink-0 w-7 h-7 rounded-full bg-green-100 text-green-700 font-semibold text-sm flex items-center justify-center mt-0.5">
@@ -55,7 +55,7 @@ function SortableStepRow({ row, index, onChange, onRemove }: RowProps) {
         onChange={(e) => onChange({ ...row, description: e.target.value })}
         placeholder={`Describe step ${index + 1}…`}
         rows={2}
-        className="flex-1 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 resize-y focus:outline-none focus:ring-1 focus:ring-green-400"
+        className="flex-1 min-w-0 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 resize-y focus:outline-none focus:ring-1 focus:ring-green-400"
       />
 
       {/* Drag handle */}
@@ -63,7 +63,8 @@ function SortableStepRow({ row, index, onChange, onRemove }: RowProps) {
         type="button"
         {...attributes}
         {...listeners}
-        className="text-gray-300 hover:text-gray-500 cursor-grab active:cursor-grabbing flex-shrink-0 mt-1 text-lg leading-none select-none"
+        className="w-8 h-8 -mr-2 sm:mr-0 sm:w-auto touch-none text-gray-400 hover:text-gray-500 cursor-grab active:cursor-grabbing flex-shrink-0 text-lg leading-none select-none"
+        aria-label="Drag to reorder"
         tabIndex={-1}
       >
         ⠿
@@ -73,7 +74,8 @@ function SortableStepRow({ row, index, onChange, onRemove }: RowProps) {
       <button
         type="button"
         onClick={onRemove}
-        className="text-gray-200 hover:text-red-400 flex-shrink-0 text-xl leading-none transition-colors mt-0.5"
+        aria-label="Remove step"
+        className="w-8 h-8 sm:w-6 text-gray-400 hover:text-red-400 flex-shrink-0 text-xl leading-none transition-colors"
         tabIndex={-1}
       >
         ×

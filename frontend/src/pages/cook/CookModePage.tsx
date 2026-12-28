@@ -5,6 +5,7 @@ import { recipesApi, type Recipe } from "../../api/recipes";
 import { useWakeLock } from "../../hooks/useWakeLock";
 import { useCookSession } from "../../hooks/useCookSession";
 import RecipeTabBar from "../../components/cook/RecipeTabBar";
+import MealExtrasPanel from "../../components/cook/MealExtrasPanel";
 import CookStepView from "../../components/cook/CookStepView";
 import IngredientChecklist from "../../components/cook/IngredientChecklist";
 import CookCompletionScreen from "../../components/cook/CookCompletionScreen";
@@ -134,7 +135,7 @@ export default function CookModePage() {
   }));
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-dvh bg-gray-50 flex flex-col">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <header className="bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-20 flex-shrink-0">
         <Link
@@ -166,6 +167,7 @@ export default function CookModePage() {
 
       {/* ── Main content ───────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 pb-6 pt-4 min-h-0">
+        {mealId && !allCompleted && <MealExtrasPanel mealId={mealId} />}
         {allCompleted ? (
           <CookCompletionScreen
             recipes={recipes.map((r) => ({ id: r.id, title: r.title }))}

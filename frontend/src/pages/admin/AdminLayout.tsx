@@ -16,7 +16,7 @@ export default function AdminLayout() {
         <h1 className="text-2xl font-bold text-gray-900">Admin</h1>
       </div>
 
-      <div className="flex gap-1 border-b mb-6 overflow-x-auto">
+      <div className="flex sm:gap-1 border-b mb-6 overflow-x-auto">
         {tabs.map((t) => (
           <NavLink
             key={t.to}

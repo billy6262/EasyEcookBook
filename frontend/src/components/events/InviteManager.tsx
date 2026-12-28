@@ -52,7 +52,7 @@ export default function InviteManager({ eventId }: Props) {
   const activeInvites = invites.filter((i: EventInvite) => i.is_valid);
 
   return (
-    <div className="bg-white border rounded-xl p-6">
+    <div className="bg-white border rounded-xl p-4 sm:p-6">
       <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
         Invite Links
       </h2>
@@ -78,13 +78,13 @@ export default function InviteManager({ eventId }: Props) {
               </div>
               <button
                 onClick={() => copy(invite.token)}
-                className="text-xs px-2 py-1 border rounded-lg text-gray-600 hover:bg-gray-50 flex-shrink-0"
+                className="text-xs px-3 py-2 border rounded-lg text-gray-600 hover:bg-gray-50 flex-shrink-0"
               >
                 {copiedToken === invite.token ? "Copied!" : "Copy"}
               </button>
               <button
                 onClick={() => window.confirm("Revoke this invite link?") && revoke(invite.token)}
-                className="text-gray-300 hover:text-red-400 text-lg leading-none flex-shrink-0"
+                className="w-8 h-8 text-gray-400 hover:text-red-400 text-lg leading-none flex-shrink-0"
                 aria-label="Revoke invite"
                 title="Revoke"
               >

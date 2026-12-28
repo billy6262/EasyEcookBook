@@ -80,7 +80,7 @@ export default function EventFormPage() {
         {isEdit ? "Edit Event" : "New Event"}
       </h1>
 
-      <form onSubmit={handleSubmit} className="space-y-5 bg-white border rounded-xl p-6">
+      <form onSubmit={handleSubmit} className="space-y-5 bg-white border rounded-xl p-4 sm:p-6">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
           <input

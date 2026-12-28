@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { plannerApi, type PlannedMeal } from "../../api/planner";
 import { recipesApi, type Recipe } from "../../api/recipes";
@@ -11,12 +11,13 @@ interface RecipeRow {
 
 export default function NewMealPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
   const [name, setName] = useState("");
   const [plannedDate, setPlannedDate] = useState("");
   const [notes, setNotes] = useState("");
-  const [isTemplate, setIsTemplate] = useState(false);
+  const [isTemplate, setIsTemplate] = useState(searchParams.get("template") === "1");
   const [recipes, setRecipes] = useState<RecipeRow[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const [suggestions, setSuggestions] = useState<Recipe[]>([]);
@@ -49,7 +50,7 @@ export default function NewMealPage() {
       const meal = (
         await plannerApi.createMeal({
           name: name.trim() || undefined,
-          planned_date: plannedDate || null,
+          planned_date: isTemplate ? null : plannedDate || null,
           notes: notes.trim(),
           is_template: isTemplate,
         })
@@ -74,11 +75,13 @@ export default function NewMealPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">New Meal Plan</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">
+        {isTemplate ? "New Template" : "New Meal Plan"}
+      </h1>
 
       <div className="space-y-6">
         {/* Basic info */}
-        <div className="bg-white border rounded-xl p-6 space-y-4">
+        <div className="bg-white border rounded-xl p-4 sm:p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Details</h2>
 
           <div>
@@ -93,14 +96,15 @@ export default function NewMealPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Planned Date</label>
               <input
                 type="date"
-                value={plannedDate}
+                value={isTemplate ? "" : plannedDate}
+                disabled={isTemplate}
                 onChange={(e) => setPlannedDate(e.target.value)}
-                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50"
               />
             </div>
             <div className="flex items-end pb-0.5">
@@ -111,7 +115,7 @@ export default function NewMealPage() {
                   onChange={(e) => setIsTemplate(e.target.checked)}
                   className="w-4 h-4 accent-green-600"
                 />
-                <span className="text-sm text-gray-700">Save as template</span>
+                <span className="text-sm text-gray-700">Make this a template</span>
               </label>
             </div>
           </div>
@@ -129,7 +133,7 @@ export default function NewMealPage() {
         </div>
 
         {/* Recipes */}
-        <div className="bg-white border rounded-xl p-6">
+        <div className="bg-white border rounded-xl p-4 sm:p-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Recipes</h2>
 
           {/* Added recipes */}
@@ -149,13 +153,14 @@ export default function NewMealPage() {
                         next[idx] = { ...row, targetServings: e.target.value ? Number(e.target.value) : "" };
                         setRecipes(next);
                       }}
-                      className="w-14 border rounded px-1.5 py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-green-500"
+                      className="w-14 border rounded px-1.5 py-1.5 sm:py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-green-500"
                     />
                   </label>
                   <button
                     type="button"
                     onClick={() => setRecipes(recipes.filter((_, i) => i !== idx))}
-                    className="text-gray-300 hover:text-red-400 text-lg leading-none"
+                    aria-label={`Remove ${row.recipe.title}`}
+                    className="w-8 h-8 flex-shrink-0 text-gray-400 hover:text-red-400 text-lg leading-none"
                   >×</button>
                 </div>
               ))}
@@ -206,7 +211,7 @@ export default function NewMealPage() {
             onClick={() => createMeal()}
             className="flex-1 py-2.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 transition-colors"
           >
-            {isPending ? "Saving…" : "Save Meal Plan"}
+            {isPending ? "Saving…" : isTemplate ? "Save Template" : "Save Meal Plan"}
           </button>
           <button
             type="button"

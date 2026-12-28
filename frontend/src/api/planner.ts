@@ -12,6 +12,13 @@ export interface PlannedMealRecipe {
   target_servings: number | null;
 }
 
+export interface ExtraIngredient {
+  id: number;
+  name: string;
+  quantity: string | null;
+  unit: string;
+}
+
 export interface PlannedMeal {
   id: number;
   name: string;
@@ -21,6 +28,8 @@ export interface PlannedMeal {
   is_template: boolean;
   source_template: number | null;  // set when duplicated from a template
   notes: string;
+  instructions?: string;         // detail serializer only
+  extra_ingredients?: ExtraIngredient[]; // detail serializer only
   shopped_at: string | null;
   recipe_count?: number;        // list serializer only
   meal_recipes?: PlannedMealRecipe[]; // detail serializer only
@@ -97,7 +106,7 @@ export const plannerApi = {
 
   updateMeal: (
     id: number,
-    data: { name?: string; planned_date?: string | null; notes?: string; is_template?: boolean }
+    data: { name?: string; planned_date?: string | null; notes?: string; instructions?: string }
   ) => apiClient.patch<PlannedMeal>(`/planner/meals/${id}/`, data),
 
   deleteMeal: (id: number) => apiClient.delete(`/planner/meals/${id}/`),
@@ -119,17 +128,35 @@ export const plannerApi = {
       notes: notes ?? "",
     }),
 
+  moveMeal: (mealId: number, status: Exclude<MealStatus, "cooked">) =>
+    apiClient.post<PlannedMeal>(`/planner/meals/${mealId}/move/`, { status }),
+
+  shopMeals: (ids: number[]) =>
+    apiClient.post<{ ids: number[] }>("/planner/meals/shop/", { ids }),
+
   duplicate: (mealId: number, plannedDate?: string | null) =>
     apiClient.post<PlannedMeal>(`/planner/meals/${mealId}/duplicate/`, {
       planned_date: plannedDate ?? null,
     }),
 
   saveAsTemplate: (mealId: number) =>
-    apiClient.patch<PlannedMeal>(`/planner/meals/${mealId}/`, { is_template: true }),
+    apiClient.post<PlannedMeal>(`/planner/meals/${mealId}/save-as-template/`),
+
+  addExtraIngredient: (
+    mealId: number,
+    data: { name: string; quantity: string | null; unit: string }
+  ) => apiClient.post<ExtraIngredient>(`/planner/meals/${mealId}/extra-ingredients/`, data),
+
+  removeExtraIngredient: (mealId: number, ingredientId: number) =>
+    apiClient.delete(`/planner/meals/${mealId}/extra-ingredients/${ingredientId}/`),
 
   // Shopping items
   getShoppingItems: () =>
     apiClient.get<ShoppingItem[]>("/planner/shopping/"),
+
+  /** Every ingredient of one meal, whether or not it is on the shopping list. */
+  getMealItems: (mealId: number) =>
+    apiClient.get<ShoppingItem[]>("/planner/shopping/", { params: { meal: mealId } }),
 
   createShoppingItem: (data: {
     ingredient_name: string;

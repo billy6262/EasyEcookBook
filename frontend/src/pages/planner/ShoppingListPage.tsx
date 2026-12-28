@@ -126,7 +126,7 @@ export default function ShoppingListPage() {
         ← Meal Planner
       </Link>
 
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Shopping List</h1>
           {items.length > 0 && (
@@ -140,13 +140,13 @@ export default function ShoppingListPage() {
           <div className="flex rounded-lg border text-xs overflow-hidden">
             <button
               onClick={() => setViewMode("grouped")}
-              className={`px-2.5 py-1.5 ${viewMode === "grouped" ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
+              className={`px-3 py-2 ${viewMode === "grouped" ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
             >
               Grouped
             </button>
             <button
               onClick={() => setViewMode("flat")}
-              className={`px-2.5 py-1.5 ${viewMode === "flat" ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
+              className={`px-3 py-2 ${viewMode === "flat" ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
             >
               Merged
             </button>
@@ -155,7 +155,7 @@ export default function ShoppingListPage() {
             <button
               onClick={() => clearChecked()}
               disabled={clearing}
-              className="text-xs px-3 py-1.5 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
+              className="text-xs px-3 py-2 border border-red-200 text-red-500 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
             >
               {clearing ? "…" : "Clear checked"}
             </button>
@@ -170,8 +170,8 @@ export default function ShoppingListPage() {
       ) : items.length === 0 ? (
         <div className="text-center py-16 bg-white border rounded-xl">
           <p className="text-gray-400 mb-3">Your shopping list is empty.</p>
-          <Link to="/planner/new" className="text-green-600 text-sm hover:underline">
-            Plan a meal to auto-populate it →
+          <Link to="/planner" className="text-green-600 text-sm hover:underline">
+            Choose planned meals to shop for →
           </Link>
         </div>
       ) : viewMode === "grouped" ? (
@@ -179,12 +179,12 @@ export default function ShoppingListPage() {
         <div className="space-y-4">
           {Array.from(groups.values()).map((group) => (
             <div key={group.name} className="bg-white border rounded-xl overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b">
-                <span className="text-sm font-medium text-gray-700">{group.name}</span>
+              <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-gray-50 border-b">
+                <span className="text-sm font-medium text-gray-700 min-w-0">{group.name}</span>
                 {group.mealId && (
                   <Link
                     to={`/planner/${group.mealId}`}
-                    className="text-xs text-green-600 hover:underline"
+                    className="text-xs text-green-600 hover:underline flex-shrink-0"
                   >
                     View meal →
                   </Link>
@@ -214,7 +214,7 @@ export default function ShoppingListPage() {
                     {merged.ingredient_name}
                   </span>
                   {merged.sources.length > 0 && (
-                    <span className="text-xs text-gray-300">{merged.sources.join(", ")}</span>
+                    <span className="text-xs text-gray-400 text-right max-w-[45%] line-clamp-2">{merged.sources.join(", ")}</span>
                   )}
                 </button>
               </li>
@@ -230,7 +230,7 @@ export default function ShoppingListPage() {
           onChange={(e) => setNewItem(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && newItem.trim() && addItem(newItem.trim())}
           placeholder="Add item manually…"
-          className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+          className="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
         />
         <button
           onClick={() => newItem.trim() && addItem(newItem.trim())}

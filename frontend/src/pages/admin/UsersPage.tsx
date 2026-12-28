@@ -33,11 +33,11 @@ export default function UsersPage() {
         className="w-full max-w-sm border rounded-lg px-3 py-2 text-sm"
       />
 
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="bg-white border rounded-xl overflow-x-auto">
         {isLoading ? (
           <div className="p-5 text-gray-400">Loading…</div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-gray-50 text-gray-500 text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">Email</th>
@@ -83,7 +83,7 @@ export default function UsersPage() {
                             onClick={() =>
                               update.mutate({ pk: u.pk, data: { is_active: !u.is_active } })
                             }
-                            className="px-3 py-1 border rounded-lg text-xs hover:bg-gray-50"
+                            className="px-3 py-2 sm:py-1 border rounded-lg text-xs hover:bg-gray-50"
                           >
                             {u.is_active ? "Deactivate" : "Activate"}
                           </button>
@@ -92,7 +92,7 @@ export default function UsersPage() {
                               onClick={() =>
                                 update.mutate({ pk: u.pk, data: { is_staff: !u.is_staff } })
                               }
-                              className="px-3 py-1 border rounded-lg text-xs hover:bg-gray-50"
+                              className="px-3 py-2 sm:py-1 border rounded-lg text-xs hover:bg-gray-50"
                             >
                               {u.is_staff ? "Demote" : "Make staff"}
                             </button>

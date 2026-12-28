@@ -21,6 +21,7 @@ export default function MealCard({ meal, staleDays = 3 }: Props) {
   return (
     <Link
       to={`/planner/${meal.id}`}
+      draggable={false}
       className={`block bg-white rounded-xl border p-4 hover:shadow-md transition-shadow ${
         stale ? "border-amber-300" : ""
       }`}

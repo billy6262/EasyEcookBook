@@ -29,6 +29,7 @@ class PlannedMeal(models.Model):
         related_name="instances",
     )
     notes = models.TextField(blank=True)
+    instructions = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -78,6 +79,23 @@ class PlannedMealRecipe(models.Model):
         return f"{self.recipe.title} in {self.planned_meal}"
 
 
+class PlannedMealIngredient(models.Model):
+    """An ingredient added to the meal itself, on top of its recipes' ingredients."""
+
+    planned_meal = models.ForeignKey(
+        PlannedMeal, on_delete=models.CASCADE, related_name="extra_ingredients"
+    )
+    name = models.CharField(max_length=200)
+    quantity = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    unit = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.name} in {self.planned_meal}"
+
+
 class ShoppingItem(models.Model):
     """
     Global per-user shopping list item.
@@ -101,6 +119,23 @@ class ShoppingItem(models.Model):
     unit = models.CharField(max_length=50, blank=True)
     is_checked = models.BooleanField(default=False)
     is_auto_generated = models.BooleanField(default=False)
+    # What an auto-generated item came from; it is removed along with its source.
+    meal_recipe = models.ForeignKey(
+        PlannedMealRecipe,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="shopping_items",
+    )
+    extra_ingredient = models.ForeignKey(
+        PlannedMealIngredient,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="shopping_items",
+    )
+    # Hidden from the shopping list but kept as part of the meal's ingredients.
+    is_cleared = models.BooleanField(default=False)
     added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -61,8 +61,8 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
     const amount = [formatQuantity(ing.quantity), ing.unit].filter(Boolean).join(" ");
     const mine = ing.claimed_by != null && ing.claimed_by === myId;
     return (
-      <li className="flex items-center gap-2 py-1.5 text-sm">
-        <span className="flex-1 text-gray-700">
+      <li className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-x-2 gap-y-0.5 py-1.5 text-sm">
+        <span className="flex-1 min-w-[60%] sm:min-w-0 break-words text-gray-700">
           {amount && <span className="text-gray-400 mr-1.5">{amount}</span>}
           {ing.ingredient_name}
         </span>
@@ -72,7 +72,7 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
             {mine && (
               <button
                 onClick={() => unclaim(ing.id)}
-                className="text-gray-300 hover:text-red-400 underline"
+                className="py-2 sm:py-0 text-gray-400 hover:text-red-400 underline"
               >
                 unclaim
               </button>
@@ -81,12 +81,12 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
         ) : myId ? (
           <button
             onClick={() => claim(ing.id)}
-            className="text-xs px-2 py-0.5 border border-gray-200 rounded-full text-gray-500 hover:border-green-400 hover:text-green-600 transition-colors"
+            className="flex-shrink-0 text-xs px-3 py-2 sm:px-2 sm:py-0.5 border border-gray-200 rounded-full text-gray-500 hover:border-green-400 hover:text-green-600 transition-colors"
           >
             I'll bring this
           </button>
         ) : (
-          <span className="text-xs text-gray-300">unclaimed</span>
+          <span className="text-xs text-gray-400">unclaimed</span>
         )}
       </li>
     );
@@ -95,14 +95,16 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
   return (
     <div className="border rounded-xl p-4">
       <div className="flex items-start justify-between gap-2 mb-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-gray-900">{dish.display_name || "Untitled dish"}</h3>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="font-semibold text-gray-900 min-w-0 break-words">{dish.display_name || "Untitled dish"}</h3>
             <span className={`text-xs px-2 py-0.5 rounded-full ${DISH_TYPE_COLOURS[dish.dish_type]}`}>
               {DISH_TYPE_LABELS[dish.dish_type]}
             </span>
           </div>
-          {dish.dish_type === "open_request" && dish.request_description && (
+          {dish.dish_type === "open_request" &&
+            dish.request_description &&
+            dish.request_description !== dish.display_name && (
             <p className="text-sm text-gray-500 mt-1">{dish.request_description}</p>
           )}
           {dish.notes && <p className="text-xs text-gray-400 mt-1 italic">{dish.notes}</p>}
@@ -110,7 +112,7 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
         {canManage && (
           <button
             onClick={() => window.confirm("Remove this dish?") && deleteDish()}
-            className="text-gray-300 hover:text-red-400 text-lg leading-none flex-shrink-0"
+            className="w-8 h-8 -mt-1 -mr-1 text-gray-400 hover:text-red-400 text-lg leading-none flex-shrink-0"
             aria-label="Remove dish"
             title="Remove dish"
           >
@@ -157,7 +159,7 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
                         <button
                           onClick={() => saveAsRecipe(f.id)}
                           disabled={savingRecipe}
-                          className="text-xs text-green-600 hover:underline disabled:opacity-50 flex-shrink-0"
+                          className="py-2 sm:py-0 text-xs text-green-600 hover:underline disabled:opacity-50 flex-shrink-0"
                         >
                           Save as recipe
                         </button>
@@ -181,7 +183,7 @@ export default function DishCard({ event, dish, canSaveRecipe }: Props) {
           {myId && !dish.is_fulfilled && (
             <button
               onClick={() => setFulfillOpen(true)}
-              className="mt-3 text-sm px-3 py-1.5 border border-amber-300 text-amber-700 rounded-lg font-medium hover:bg-amber-50 transition-colors"
+              className="mt-3 text-sm px-3 py-1.5 border border-amber-300 text-amber-700 dark:text-amber-400 rounded-lg font-medium hover:bg-amber-50 transition-colors"
             >
               🙋 I'll bring this
             </button>
@@ -245,7 +247,7 @@ function FulfillDishModal({
 
   return (
     <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <h3 className="font-semibold text-gray-900 mb-3">What are you bringing?</h3>
         <input
           value={customName}
@@ -275,7 +277,7 @@ function FulfillDishModal({
                 value={r.name}
                 onChange={(e) => setRow(i, { name: e.target.value })}
                 placeholder="Ingredient"
-                className="flex-1 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="flex-1 min-w-0 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
               />
             </div>
           ))}

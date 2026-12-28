@@ -20,20 +20,20 @@ export default function CookStepView({
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Progress dots */}
-      <div className="flex items-center justify-between mb-6">
-        <span className="text-sm text-gray-400 tabular-nums">
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <span className="text-sm text-gray-400 tabular-nums flex-shrink-0">
           Step {stepIndex + 1} of {totalSteps}
         </span>
-        <div className="flex gap-1 flex-wrap justify-end max-w-48">
+        <div className="flex gap-1 flex-1 max-w-72">
           {Array.from({ length: totalSteps }).map((_, i) => (
             <div
               key={i}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 i < stepIndex
-                  ? "w-4 bg-green-300"
+                  ? "flex-1 bg-green-300"
                   : i === stepIndex
-                  ? "w-6 bg-green-600"
-                  : "w-4 bg-gray-200"
+                  ? "flex-[2] bg-green-600"
+                  : "flex-1 bg-gray-200"
               }`}
             />
           ))}
@@ -42,7 +42,7 @@ export default function CookStepView({
 
       {/* Step content */}
       <div className="flex-1 flex flex-col justify-center overflow-y-auto">
-        <p className="text-gray-900 text-xl leading-relaxed mb-6">
+        <p className="text-gray-900 text-xl lg:text-2xl leading-relaxed lg:leading-relaxed mb-6 break-words">
           {step.description}
         </p>
 

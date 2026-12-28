@@ -19,19 +19,15 @@ export default function IngredientListDisplay({ ingredients, scaleFactor = 1 }: 
         const amount = [qty, ing.unit].filter(Boolean).join(" ");
         return (
           <li key={ing.id} className="flex gap-3 text-sm">
-            {amount && (
-              <span className="text-gray-400 w-20 flex-shrink-0 text-right tabular-nums">
-                {amount}
-              </span>
-            )}
-            <span className={`text-gray-900 ${!amount ? "ml-23" : ""}`}>
-              {ing.ingredient_name}
+            <span className="text-gray-400 w-28 flex-shrink-0 text-right tabular-nums">
+              {amount}
             </span>
-            {ing.notes && (
-              <span className="text-gray-400 italic text-xs self-center">
-                ({ing.notes})
-              </span>
-            )}
+            <span className="text-gray-900 min-w-0 break-words">
+              {ing.ingredient_name}
+              {ing.notes && (
+                <span className="text-gray-400 italic text-xs ml-1.5">({ing.notes})</span>
+              )}
+            </span>
           </li>
         );
       })}

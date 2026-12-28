@@ -96,7 +96,7 @@ export default function AddDishForm({ event }: Props) {
   return (
     <div className="border rounded-xl p-4 bg-gray-50">
       {/* Type selector */}
-      <div className="flex gap-1 mb-4 text-sm">
+      <div className="flex flex-wrap gap-1 mb-4 text-sm">
         {(
           [
             ["custom", "Bring a dish"],

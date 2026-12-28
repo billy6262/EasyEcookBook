@@ -103,7 +103,8 @@ export default function RecipeFilters({
           <button
             type="button"
             onClick={() => removeFilterTag(tag.id)}
-            className="text-green-600 hover:text-green-900 leading-none"
+            aria-label={`Remove ${tag.name}`}
+            className="text-green-600 hover:text-green-900 leading-none text-lg px-1.5 py-1 -my-1 -mr-1.5"
           >
             ×
           </button>
@@ -154,7 +155,7 @@ export default function RecipeFilters({
             onChange({ ordering: "-created_at", page: 1 });
             onTagsChange([]);
           }}
-          className="text-xs text-gray-400 hover:text-red-500 underline px-1"
+          className="text-xs text-gray-400 hover:text-red-500 underline px-1 py-2"
         >
           Clear filters
         </button>

@@ -14,7 +14,7 @@ export default function RecipeCard({ recipe }: Props) {
   return (
     <Link
       to={`/recipes/${recipe.id}`}
-      className="group bg-white rounded-xl border overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+      className="group h-full bg-white rounded-xl border overflow-hidden hover:shadow-md transition-shadow flex flex-col"
     >
       {/* Cover image */}
       <div className="aspect-video bg-gray-100 overflow-hidden flex-shrink-0">
@@ -38,7 +38,7 @@ export default function RecipeCard({ recipe }: Props) {
       {/* Card body */}
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-2 mb-1">
-          <h3 className="font-semibold text-gray-900 group-hover:text-green-600 transition-colors line-clamp-2 text-sm leading-snug">
+          <h3 className="font-semibold text-gray-900 group-hover:text-green-600 transition-colors line-clamp-2 text-sm leading-snug min-w-0 break-words">
             {recipe.title}
           </h3>
           {recipe.visibility === "private" && (
@@ -54,7 +54,7 @@ export default function RecipeCard({ recipe }: Props) {
           <p className="text-gray-400 text-xs line-clamp-2 mb-3">{recipe.description}</p>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center gap-3 text-xs text-gray-400">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
           {totalTime > 0 && <span>{totalTime} min</span>}
           {recipe.servings > 0 && <span>{recipe.servings} servings</span>}
           {recipe.fork_count > 0 && <span>{recipe.fork_count} forks</span>}
@@ -84,7 +84,7 @@ export default function RecipeCard({ recipe }: Props) {
           </div>
         )}
 
-        <p className="text-xs text-gray-300 mt-2">{authorName}</p>
+        <p className="text-xs text-gray-400 mt-auto pt-3 pr-20 truncate">{authorName}</p>
       </div>
     </Link>
   );

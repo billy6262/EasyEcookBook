@@ -56,12 +56,12 @@ export default function ModerationPage() {
         ))}
       </div>
 
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="bg-white border rounded-xl overflow-x-auto">
         {tab === "recipes" ? (
           recipes.isLoading ? (
             <div className="p-5 text-gray-400">Loading…</div>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full text-sm whitespace-nowrap">
               <thead className="bg-gray-50 text-gray-500 text-left">
                 <tr>
                   <th className="px-4 py-3 font-medium">Title</th>
@@ -73,7 +73,7 @@ export default function ModerationPage() {
               <tbody>
                 {recipes.data?.map((r) => (
                   <tr key={r.id} className="border-t">
-                    <td className="px-4 py-3">{r.title}</td>
+                    <td className="px-4 py-3 max-w-60 sm:max-w-md truncate" title={r.title}>{r.title}</td>
                     <td className="px-4 py-3 text-gray-500">{r.created_by_email}</td>
                     <td className="px-4 py-3">
                       {r.is_hidden ? (
@@ -90,7 +90,7 @@ export default function ModerationPage() {
                           onClick={() =>
                             recipeMut.mutate({ id: r.id, action: r.is_hidden ? "unhide" : "hide" })
                           }
-                          className="px-3 py-1 border rounded-lg text-xs hover:bg-gray-50"
+                          className="px-3 py-2 sm:py-1 border rounded-lg text-xs hover:bg-gray-50"
                         >
                           {r.is_hidden ? "Unhide" : "Hide"}
                         </button>
@@ -99,7 +99,7 @@ export default function ModerationPage() {
                             if (confirm(`Delete recipe "${r.title}"? This cannot be undone.`))
                               recipeMut.mutate({ id: r.id, action: "delete" });
                           }}
-                          className="px-3 py-1 border border-red-200 text-red-600 rounded-lg text-xs hover:bg-red-50"
+                          className="px-3 py-2 sm:py-1 border border-red-200 text-red-600 rounded-lg text-xs hover:bg-red-50"
                         >
                           Delete
                         </button>
@@ -113,7 +113,7 @@ export default function ModerationPage() {
         ) : comments.isLoading ? (
           <div className="p-5 text-gray-400">Loading…</div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-gray-50 text-gray-500 text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">Comment</th>
@@ -144,7 +144,7 @@ export default function ModerationPage() {
                         onClick={() =>
                           commentMut.mutate({ id: c.id, action: c.is_hidden ? "unhide" : "hide" })
                         }
-                        className="px-3 py-1 border rounded-lg text-xs hover:bg-gray-50"
+                        className="px-3 py-2 sm:py-1 border rounded-lg text-xs hover:bg-gray-50"
                       >
                         {c.is_hidden ? "Unhide" : "Hide"}
                       </button>
@@ -153,7 +153,7 @@ export default function ModerationPage() {
                           if (confirm("Delete this comment? This cannot be undone."))
                             commentMut.mutate({ id: c.id, action: "delete" });
                         }}
-                        className="px-3 py-1 border border-red-200 text-red-600 rounded-lg text-xs hover:bg-red-50"
+                        className="px-3 py-2 sm:py-1 border border-red-200 text-red-600 rounded-lg text-xs hover:bg-red-50"
                       >
                         Delete
                       </button>

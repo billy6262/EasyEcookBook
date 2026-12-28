@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { canEditRecipes, collectionsApi } from "../../api/collections";
+import { useKeepInViewport } from "../../hooks/useKeepInViewport";
 
 interface Props {
   recipeId: number;
@@ -49,6 +50,8 @@ export default function AddToCollectionButton({ recipeId, buttonClassName }: Pro
     },
   });
 
+  const popoverRef = useKeepInViewport<HTMLDivElement>(open, isFetching);
+
   if (successMsg) {
     return (
       <span className="text-xs text-green-600 bg-green-50 border border-green-200 rounded-full px-2.5 py-1 whitespace-nowrap">
@@ -73,7 +76,10 @@ export default function AddToCollectionButton({ recipeId, buttonClassName }: Pro
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 bg-white border rounded-xl shadow-lg py-1 min-w-48 max-w-64 z-30">
+        <div
+          ref={popoverRef}
+          className="absolute right-0 top-full mt-1 bg-white border rounded-xl shadow-lg py-1 w-max min-w-48 max-w-64 max-h-72 overflow-y-auto z-30"
+        >
           {isFetching ? (
             <p className="text-xs text-gray-400 px-3 py-2">Loading…</p>
           ) : editable.length > 0 ? (

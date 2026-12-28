@@ -95,7 +95,7 @@ export default function EventBoardPage() {
       <span className="w-7 h-7 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-xs font-semibold flex-shrink-0">
         {p.display_name.charAt(0).toUpperCase()}
       </span>
-      <span className="flex-1 text-gray-700">
+      <span className="flex-1 min-w-0 break-words text-gray-700">
         {p.display_name}
         {p.id === myId && <span className="text-gray-400"> (you)</span>}
       </span>
@@ -107,7 +107,7 @@ export default function EventBoardPage() {
       {isCoordinator && p.role !== "coordinator" && (
         <button
           onClick={() => window.confirm(`Remove ${p.display_name}?`) && removeParticipant(p.id)}
-          className="text-gray-300 hover:text-red-400 text-lg leading-none opacity-0 group-hover:opacity-100 transition"
+          className="w-8 h-8 text-gray-400 hover:text-red-400 text-lg leading-none reveal-on-hover transition"
           aria-label={`Remove ${p.display_name}`}
         >
           ×
@@ -136,8 +136,8 @@ export default function EventBoardPage() {
       <div className="max-w-3xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold text-gray-900">{event.title}</h1>
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <h1 className="text-2xl font-bold text-gray-900 min-w-0 break-words">{event.title}</h1>
             {event.visibility === "public" && (
               <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">Public</span>
             )}
@@ -172,7 +172,7 @@ export default function EventBoardPage() {
         )}
 
         {/* Dishes */}
-        <section className="bg-white border rounded-xl p-6 mb-4">
+        <section className="bg-white border rounded-xl p-4 sm:p-6 mb-4">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
             Dishes &amp; Requests
           </h2>
@@ -198,7 +198,7 @@ export default function EventBoardPage() {
         </section>
 
         {/* Participants */}
-        <section className="bg-white border rounded-xl p-6 mb-4">
+        <section className="bg-white border rounded-xl p-4 sm:p-6 mb-4">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">
             Who's coming
             <span className="ml-2 text-xs font-normal text-gray-400">

@@ -6,7 +6,39 @@
   html {
     font-family: system-ui, -apple-system, sans-serif;
   }
+
+  input,
+  textarea,
+  select {
+    @apply border-gray-300;
+  }
 }
+
+@layer components {
+  /* Row actions fade in on hover, but stay visible on touch and small screens. */
+  @media (hover: hover) and (min-width: 640px) {
+    .reveal-on-hover {
+      opacity: 0;
+    }
+    .group:hover .reveal-on-hover,
+    .reveal-on-hover:focus-within {
+      opacity: 1;
+    }
+  }
+}
+
+/* iOS Safari zooms the page when a focused field is smaller than 16px. */
+@media (max-width: 639px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* The palette's light greys are too faint for text on white. */
+.text-gray-400 { color: #6b7280; }
+.text-gray-300 { color: #9ca3af; }
 
 /*
  * Dark mode (class strategy).
@@ -36,15 +68,21 @@ html.dark body {
 .dark .bg-gray-100 { background-color: #374151; } /* gray-700 */
 .dark .bg-gray-200 { background-color: #374151; } /* gray-700 (skeletons) */
 
-/* Text */
-.dark .text-gray-900 { color: #f9fafb; }
-.dark .text-gray-800 { color: #f3f4f6; }
-.dark .text-gray-700 { color: #e5e7eb; }
-.dark .text-gray-600 { color: #d1d5db; }
-.dark .text-gray-500 { color: #9ca3af; }
-.dark .text-gray-400 { color: #6b7280; }
-.dark .text-gray-300 { color: #4b5563; }
-.dark .text-gray-200 { color: #374151; }
+/* Text. :where() keeps specificity low so hover: colours still win. */
+:where(.dark) .text-gray-900 { color: #f9fafb; }
+:where(.dark) .text-gray-800 { color: #f3f4f6; }
+:where(.dark) .text-gray-700 { color: #e5e7eb; }
+:where(.dark) .text-gray-600 { color: #d1d5db; }
+:where(.dark) .text-gray-500 { color: #9ca3af; }
+:where(.dark) .text-gray-400 { color: #9ca3af; }
+:where(.dark) .text-gray-300 { color: #6b7280; }
+:where(.dark) .text-gray-200 { color: #4b5563; }
+
+.dark .hover\:text-gray-500:hover,
+.dark .hover\:text-gray-600:hover,
+.dark .hover\:text-gray-700:hover,
+.dark .hover\:text-gray-800:hover,
+.dark .hover\:text-gray-900:hover { color: #f9fafb; }
 
 /* Explicit light-gray borders → dark */
 .dark .border-gray-100,
@@ -56,6 +94,10 @@ html.dark body {
 /* Light hover backgrounds that would look wrong on dark */
 .dark .hover\:bg-gray-50:hover { background-color: #374151; }
 .dark .hover\:bg-gray-100:hover { background-color: #4b5563; }
+.dark .hover\:bg-green-50:hover { background-color: rgba(34, 197, 94, 0.15); }
+.dark .hover\:bg-red-50:hover { background-color: rgba(239, 68, 68, 0.15); }
+.dark .hover\:bg-amber-50:hover { background-color: rgba(245, 158, 11, 0.15); }
+.dark .hover\:bg-purple-50:hover { background-color: rgba(168, 85, 247, 0.15); }
 
 /* Form controls */
 .dark input,

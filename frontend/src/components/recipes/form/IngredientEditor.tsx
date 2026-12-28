@@ -71,14 +71,15 @@ function SortableIngredientRow({ row, onChange, onRemove }: RowProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center gap-2 bg-white border rounded-lg px-2 py-2 group"
+      className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white border rounded-lg px-2 py-2 group"
     >
       {/* Drag handle */}
       <button
         type="button"
         {...attributes}
         {...listeners}
-        className="text-gray-300 hover:text-gray-500 cursor-grab active:cursor-grabbing flex-shrink-0 select-none text-lg leading-none"
+        className="order-1 w-8 h-8 sm:w-auto sm:h-auto touch-none text-gray-400 hover:text-gray-500 cursor-grab active:cursor-grabbing flex-shrink-0 select-none text-lg leading-none"
+        aria-label="Drag to reorder"
         tabIndex={-1}
       >
         ⠿
@@ -89,7 +90,7 @@ function SortableIngredientRow({ row, onChange, onRemove }: RowProps) {
         value={row.quantity}
         onChange={(e) => onChange({ ...row, quantity: e.target.value })}
         placeholder="Qty"
-        className="w-16 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-green-400"
+        className="order-4 sm:order-2 w-16 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-green-400"
       />
 
       {/* Unit */}
@@ -97,11 +98,11 @@ function SortableIngredientRow({ row, onChange, onRemove }: RowProps) {
         value={row.unit}
         onChange={(e) => onChange({ ...row, unit: e.target.value })}
         placeholder="Unit"
-        className="w-20 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-green-400"
+        className="order-5 sm:order-3 w-20 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-green-400"
       />
 
       {/* Ingredient name + autocomplete */}
-      <div className="relative flex-1 min-w-0">
+      <div className="order-2 sm:order-4 basis-[calc(100%-5rem)] sm:basis-0 relative flex-1 min-w-0">
         <input
           value={row.ingredient_name}
           onChange={(e) => handleNameChange(e.target.value)}
@@ -132,14 +133,15 @@ function SortableIngredientRow({ row, onChange, onRemove }: RowProps) {
         value={row.notes}
         onChange={(e) => onChange({ ...row, notes: e.target.value })}
         placeholder="Notes"
-        className="w-28 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-green-400 hidden sm:block"
+        className="order-6 sm:order-5 flex-1 sm:flex-none min-w-0 w-28 text-sm bg-gray-50 border-0 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-green-400"
       />
 
       {/* Remove */}
       <button
         type="button"
         onClick={onRemove}
-        className="text-gray-200 hover:text-red-400 flex-shrink-0 text-xl leading-none transition-colors"
+        aria-label="Remove ingredient"
+        className="order-3 sm:order-6 w-8 h-8 sm:w-6 text-gray-400 hover:text-red-400 flex-shrink-0 text-xl leading-none transition-colors"
         tabIndex={-1}
       >
         ×

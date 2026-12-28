@@ -1,6 +1,12 @@
 from rest_framework import serializers
 
-from apps.planner.models import CookingLog, PlannedMeal, PlannedMealRecipe, ShoppingItem
+from apps.planner.models import (
+    CookingLog,
+    PlannedMeal,
+    PlannedMealIngredient,
+    PlannedMealRecipe,
+    ShoppingItem,
+)
 from apps.recipes.serializers import RecipeListSerializer
 
 
@@ -15,6 +21,12 @@ class PlannedMealRecipeSerializer(serializers.ModelSerializer):
     class Meta:
         model = PlannedMealRecipe
         fields = ["id", "recipe", "recipe_id", "display_order", "target_servings"]
+
+
+class PlannedMealIngredientSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PlannedMealIngredient
+        fields = ["id", "name", "quantity", "unit"]
 
 
 class PlannedMealListSerializer(serializers.ModelSerializer):
@@ -46,6 +58,7 @@ class PlannedMealDetailSerializer(serializers.ModelSerializer):
 
     display_name = serializers.SerializerMethodField()
     meal_recipes = PlannedMealRecipeSerializer(many=True, read_only=True)
+    extra_ingredients = PlannedMealIngredientSerializer(many=True, read_only=True)
     cooking_logs = CookingLogSerializer(many=True, read_only=True)
     cooked_count = serializers.IntegerField(source="cooking_logs.count", read_only=True)
 
@@ -53,9 +66,11 @@ class PlannedMealDetailSerializer(serializers.ModelSerializer):
         model = PlannedMeal
         fields = [
             "id", "name", "display_name", "planned_date", "status",
-            "is_template", "source_template", "notes", "shopped_at",
-            "meal_recipes", "cooking_logs", "cooked_count", "created_at", "updated_at",
+            "is_template", "source_template", "notes", "instructions", "shopped_at",
+            "meal_recipes", "extra_ingredients", "cooking_logs", "cooked_count",
+            "created_at", "updated_at",
         ]
+        read_only_fields = ["status", "source_template", "shopped_at"]
 
     def get_display_name(self, obj: PlannedMeal) -> str:
         return obj.display_name

@@ -87,7 +87,7 @@ export default function RecipeDetailPage() {
 
       {/* Hero image */}
       {imageSrc && (
-        <div className="aspect-video w-full overflow-hidden rounded-xl mb-6 bg-gray-100">
+        <div className="aspect-video max-h-[38vh] w-full overflow-hidden rounded-xl mb-6 bg-gray-100">
           <img src={imageSrc} alt={recipe.title} className="w-full h-full object-cover" />
         </div>
       )}
@@ -95,7 +95,7 @@ export default function RecipeDetailPage() {
       {/* Title + meta */}
       <div className="mb-6">
         <div className="flex items-start justify-between gap-4 mb-2">
-          <h1 className="text-3xl font-bold text-gray-900 leading-tight">{recipe.title}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight min-w-0 break-words">{recipe.title}</h1>
           {recipe.visibility === "private" && (
             <span className="flex-shrink-0 px-2 py-1 bg-gray-100 text-gray-500 text-xs rounded-full mt-1">
               Private
@@ -201,7 +201,7 @@ export default function RecipeDetailPage() {
       </div>
 
       {/* Ingredients + Steps — two-column on desktop */}
-      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-8 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-8 mb-10">
         <div>
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="text-base font-semibold text-gray-900">
@@ -211,7 +211,7 @@ export default function RecipeDetailPage() {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setScaleTarget(Math.max(1, targetServings - 1))}
-                  className="w-6 h-6 rounded border border-gray-200 text-gray-500 hover:border-green-400 hover:text-green-600 text-sm leading-none flex items-center justify-center transition-colors"
+                  className="w-8 h-8 sm:w-6 sm:h-6 rounded border border-gray-200 text-gray-500 hover:border-green-400 hover:text-green-600 text-sm leading-none flex items-center justify-center transition-colors"
                   aria-label="Decrease servings"
                 >−</button>
                 <span className="text-sm text-gray-700 tabular-nums min-w-[4.5rem] text-center">
@@ -219,7 +219,7 @@ export default function RecipeDetailPage() {
                 </span>
                 <button
                   onClick={() => setScaleTarget(targetServings + 1)}
-                  className="w-6 h-6 rounded border border-gray-200 text-gray-500 hover:border-green-400 hover:text-green-600 text-sm leading-none flex items-center justify-center transition-colors"
+                  className="w-8 h-8 sm:w-6 sm:h-6 rounded border border-gray-200 text-gray-500 hover:border-green-400 hover:text-green-600 text-sm leading-none flex items-center justify-center transition-colors"
                   aria-label="Increase servings"
                 >+</button>
                 {isScaled && (

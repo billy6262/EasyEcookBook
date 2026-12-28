@@ -31,12 +31,12 @@ export default function RecipeTabBar({ recipes, activeId, onSelect }: Props) {
               onClick={() => onSelect(recipe.id)}
               className={`relative flex flex-col items-start px-4 pt-3 pb-2.5 min-w-36 max-w-52 text-left transition-colors focus:outline-none ${
                 isActive
-                  ? "bg-green-50 text-green-800"
+                  ? "bg-green-50 text-green-800 dark:bg-green-900/40 dark:text-green-200"
                   : "text-gray-500 hover:bg-gray-50"
               }`}
             >
               {/* Keyboard hint number */}
-              <span className="text-xs text-gray-300 mb-0.5 tabular-nums">
+              <span className={`text-xs mb-0.5 tabular-nums ${isActive ? "text-green-700 dark:text-green-300" : "text-gray-400"}`}>
                 {idx + 1}
               </span>
 
@@ -47,7 +47,7 @@ export default function RecipeTabBar({ recipes, activeId, onSelect }: Props) {
               </span>
 
               {/* Step count */}
-              <span className="text-xs text-gray-400">
+              <span className={`text-xs ${isActive ? "text-green-700 dark:text-green-300" : "text-gray-400"}`}>
                 {recipe.completed
                   ? "Done"
                   : recipe.totalSteps > 0

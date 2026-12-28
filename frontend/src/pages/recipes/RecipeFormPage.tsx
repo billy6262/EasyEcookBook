@@ -226,7 +226,7 @@ export default function RecipeFormPage() {
 
       <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
         {/* ── Basic info ─────────────────────────────────────────────────────── */}
-        <section className="bg-white border rounded-xl p-6 space-y-4">
+        <section className="bg-white border rounded-xl p-4 sm:p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
             Basic Info
           </h2>
@@ -255,7 +255,7 @@ export default function RecipeFormPage() {
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Servings</label>
               <input
@@ -287,7 +287,7 @@ export default function RecipeFormPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
               {addingCategory ? (
@@ -304,7 +304,7 @@ export default function RecipeFormPage() {
                       if (e.key === "Escape") setAddingCategory(false);
                     }}
                     placeholder="Category name…"
-                    className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                    className="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
                   />
                   <button
                     type="button"
@@ -326,7 +326,7 @@ export default function RecipeFormPage() {
                 <div className="flex gap-2">
                   <select
                     {...register("category_id")}
-                    className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"
+                    className="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"
                   >
                     <option value="">None</option>
                     {categories.map((c) => (
@@ -338,7 +338,7 @@ export default function RecipeFormPage() {
                   <button
                     type="button"
                     onClick={() => setAddingCategory(true)}
-                    className="px-3 py-2 border rounded-lg text-sm text-gray-500 hover:bg-gray-50 hover:border-green-400 hover:text-green-600 transition-colors"
+                    className="flex-shrink-0 px-3 py-2 border rounded-lg text-sm text-gray-500 hover:bg-gray-50 hover:border-green-400 hover:text-green-600 transition-colors"
                     title="Add new category"
                   >
                     + New
@@ -359,7 +359,7 @@ export default function RecipeFormPage() {
         </section>
 
         {/* ── Tags ───────────────────────────────────────────────────────────── */}
-        <section className="bg-white border rounded-xl p-6">
+        <section className="bg-white border rounded-xl p-4 sm:p-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">
             Tags
           </h2>
@@ -370,7 +370,7 @@ export default function RecipeFormPage() {
         </section>
 
         {/* ── Cover image ────────────────────────────────────────────────────── */}
-        <section className="bg-white border rounded-xl p-6">
+        <section className="bg-white border rounded-xl p-4 sm:p-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
             Cover Image
           </h2>
@@ -382,7 +382,7 @@ export default function RecipeFormPage() {
         </section>
 
         {/* ── Ingredients ────────────────────────────────────────────────────── */}
-        <section className="bg-white border rounded-xl p-6">
+        <section className="bg-white border rounded-xl p-4 sm:p-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">
             Ingredients
           </h2>
@@ -399,7 +399,7 @@ export default function RecipeFormPage() {
         </section>
 
         {/* ── Steps ──────────────────────────────────────────────────────────── */}
-        <section className="bg-white border rounded-xl p-6">
+        <section className="bg-white border rounded-xl p-4 sm:p-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">
             Steps
           </h2>

@@ -83,7 +83,7 @@ export default function CoverImageInput({ currentUrl, onFileSelect, onUrlChange 
             onBlur={applyUrl}
             onKeyDown={(e) => e.key === "Enter" && applyUrl()}
             placeholder="https://example.com/image.jpg"
-            className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+            className="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
           />
           <button
             type="button"
@@ -106,7 +106,8 @@ export default function CoverImageInput({ currentUrl, onFileSelect, onUrlChange 
           <button
             type="button"
             onClick={clearAll}
-            className="absolute top-2 right-2 bg-white rounded-full w-6 h-6 flex items-center justify-center shadow text-gray-500 hover:text-red-500 text-sm leading-none"
+            aria-label="Remove cover image"
+            className="absolute top-2 right-2 bg-white rounded-full w-8 h-8 flex items-center justify-center shadow text-gray-500 hover:text-red-500 text-sm leading-none"
           >
             ×
           </button>

@@ -138,9 +138,9 @@ export default function CollectionDetailPage() {
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-900 leading-tight">{collection.name}</h1>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold text-gray-900 leading-tight break-words">{collection.name}</h1>
             {collection.visibility === "public" && (
               <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">Public</span>
             )}
@@ -153,7 +153,7 @@ export default function CollectionDetailPage() {
           {collection.description && (
             <p className="text-gray-600 mt-2 leading-relaxed">{collection.description}</p>
           )}
-          <p className="text-xs text-gray-400 mt-2">
+          <p className="text-xs text-gray-400 mt-2 break-words">
             {collection.recipe_count} recipe{collection.recipe_count === 1 ? "" : "s"} ·{" "}
             {collection.member_count} member{collection.member_count === 1 ? "" : "s"} · by{" "}
             {collection.created_by_email}
@@ -173,7 +173,7 @@ export default function CollectionDetailPage() {
       </div>
 
       {/* Recipes */}
-      <section className="bg-white border rounded-xl p-6 mb-4">
+      <section className="bg-white border rounded-xl p-4 sm:p-6 mb-4">
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
           Recipes
         </h2>
@@ -235,8 +235,9 @@ export default function CollectionDetailPage() {
                 {canEdit && (
                   <button
                     onClick={() => removeRecipe(entry.recipe.id)}
-                    className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 border border-gray-200 text-gray-400 hover:text-red-500 hover:border-red-300 opacity-0 group-hover:opacity-100 transition text-lg leading-none flex items-center justify-center shadow-sm"
+                    className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 border border-gray-200 text-gray-400 hover:text-red-500 hover:border-red-300 reveal-on-hover transition text-lg leading-none flex items-center justify-center shadow-sm"
                     title="Remove from collection"
+                    aria-label={`Remove ${entry.recipe.title} from collection`}
                   >
                     ×
                   </button>
@@ -248,7 +249,7 @@ export default function CollectionDetailPage() {
       </section>
 
       {/* Members */}
-      <section className="bg-white border rounded-xl p-6 mb-4">
+      <section className="bg-white border rounded-xl p-4 sm:p-6 mb-4">
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
           Members
         </h2>
@@ -259,11 +260,11 @@ export default function CollectionDetailPage() {
               [m.first_name, m.last_name].filter(Boolean).join(" ") || m.email;
             const isSelf = m.user_id === user?.pk;
             return (
-              <li key={m.id} className="flex items-center gap-3 py-2.5">
+              <li key={m.id} className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 py-2.5">
                 <div className="w-8 h-8 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-sm font-semibold flex-shrink-0">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 basis-[calc(100%-3rem)] sm:basis-0 min-w-0">
                   <p className="text-sm text-gray-800 truncate">
                     {displayName}
                     {isSelf && <span className="text-gray-400"> (you)</span>}
@@ -273,7 +274,7 @@ export default function CollectionDetailPage() {
 
                 {/* Owner controls for non-owner members */}
                 {owner && m.role !== "owner" ? (
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex items-center gap-2 flex-shrink-0 ml-11 sm:ml-0">
                     <select
                       value={m.role}
                       onChange={(e) =>
@@ -282,14 +283,15 @@ export default function CollectionDetailPage() {
                           role: e.target.value as Exclude<MemberRole, "owner">,
                         })
                       }
-                      className="text-xs border rounded-lg px-2 py-1 text-gray-600 focus:outline-none focus:ring-1 focus:ring-green-500"
+                      className="text-xs border rounded-lg pl-2 pr-8 py-2 sm:py-1 text-gray-600 focus:outline-none focus:ring-1 focus:ring-green-500"
                     >
                       <option value="viewer">Viewer</option>
                       <option value="contributor">Contributor</option>
                     </select>
                     <button
                       onClick={() => removeMember(m.user_id)}
-                      className="text-gray-300 hover:text-red-400 text-lg leading-none"
+                      aria-label={`Remove ${displayName}`}
+                      className="w-8 h-8 text-gray-400 hover:text-red-400 text-lg leading-none"
                       title="Remove member"
                     >
                       ×
@@ -297,7 +299,7 @@ export default function CollectionDetailPage() {
                   </div>
                 ) : (
                   <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${ROLE_BADGE_COLOURS[m.role]}`}
+                    className={`text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0 ml-11 sm:ml-0 ${ROLE_BADGE_COLOURS[m.role]}`}
                   >
                     {ROLE_LABELS[m.role]}
                   </span>
@@ -317,18 +319,18 @@ export default function CollectionDetailPage() {
             className="border-t pt-4"
           >
             <p className="text-xs font-medium text-gray-500 mb-2">Invite a member</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="email"
                 value={memberEmail}
                 onChange={(e) => setMemberEmail(e.target.value)}
                 placeholder="member@email.com"
-                className="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="basis-full sm:basis-0 flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
               />
               <select
                 value={memberRole}
                 onChange={(e) => setMemberRole(e.target.value as Exclude<MemberRole, "owner">)}
-                className="border rounded-lg px-2 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="flex-1 sm:flex-none border rounded-lg pl-3 pr-8 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-green-500"
               >
                 <option value="viewer">Viewer</option>
                 <option value="contributor">Contributor</option>

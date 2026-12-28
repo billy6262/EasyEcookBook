@@ -96,7 +96,8 @@ export default function AccompanimentsSection({ recipeId, isOwner }: Props) {
                   <button
                     type="button"
                     onClick={() => removeLink(acc.id)}
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-white border rounded-full flex items-center justify-center shadow-sm text-gray-400 hover:text-red-500 hover:border-red-300 opacity-0 group-hover:opacity-100 transition-opacity text-sm leading-none"
+                    aria-label={`Unlink ${acc.title}`}
+                    className="absolute -top-2.5 -right-2.5 w-7 h-7 bg-white border rounded-full flex items-center justify-center shadow-sm text-gray-400 hover:text-red-500 hover:border-red-300 reveal-on-hover transition-opacity text-sm leading-none"
                   >
                     ×
                   </button>

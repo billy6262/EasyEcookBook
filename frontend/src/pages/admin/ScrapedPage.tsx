@@ -22,7 +22,7 @@ export default function ScrapedPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {STATUSES.map((s) => (
           <button
             key={s || "all"}
@@ -36,13 +36,13 @@ export default function ScrapedPage() {
         ))}
       </div>
 
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="bg-white border rounded-xl overflow-x-auto">
         {isLoading ? (
           <div className="p-5 text-gray-400">Loading…</div>
         ) : data?.length === 0 ? (
           <div className="p-5 text-gray-400">No scrape records.</div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-gray-50 text-gray-500 text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">URL</th>
@@ -54,7 +54,7 @@ export default function ScrapedPage() {
             <tbody>
               {data?.map((s) => (
                 <tr key={s.id} className="border-t">
-                  <td className="px-4 py-3 max-w-md truncate">
+                  <td className="px-4 py-3 max-w-60 sm:max-w-md truncate">
                     <a
                       href={s.url}
                       target="_blank"
