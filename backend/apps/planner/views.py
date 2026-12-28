@@ -1,5 +1,4 @@
-from django.db import models as dj_models, transaction
-from django.utils import timezone
+from django.db import transaction
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -14,7 +13,6 @@ from apps.planner.ingredients import (
 from apps.planner.models import (
     CookingLog,
     PlannedMeal,
-    PlannedMealIngredient,
     PlannedMealRecipe,
     ShoppingItem,
 )
@@ -25,45 +23,17 @@ from apps.planner.serializers import (
     PlannedMealListSerializer,
     ShoppingItemSerializer,
 )
+from apps.planner.services import (
+    clear_items,
+    copy_meal,
+    finish_shopped_meals,
+    mark_cooked,
+    move_meal,
+    on_shopping_list,
+    reject_template,
+    undo_cooked,
+)
 from apps.recipes.models import Recipe
-
-
-def _reject_template(meal):
-    """Templates can only be copied; shopping and cooking happen on the copy."""
-    if meal is not None and meal.is_template:
-        raise ValidationError(
-            {"detail": "Templates can't be shopped or cooked. Add a copy to Planned first."}
-        )
-
-
-def _copy_meal(source, *, user, **fields):
-    """Copy a meal's contents into a new meal with its own fresh life cycle."""
-    with transaction.atomic():
-        copy = PlannedMeal.objects.create(
-            name=source.name,
-            notes=source.notes,
-            instructions=source.instructions,
-            created_by=user,
-            **fields,
-        )
-        PlannedMealRecipe.objects.bulk_create(
-            PlannedMealRecipe(
-                planned_meal=copy,
-                recipe_id=mr.recipe_id,
-                display_order=mr.display_order,
-                target_servings=mr.target_servings,
-            )
-            for mr in source.meal_recipes.all()
-        )
-        PlannedMealIngredient.objects.bulk_create(
-            PlannedMealIngredient(
-                planned_meal=copy, name=i.name, quantity=i.quantity, unit=i.unit
-            )
-            for i in source.extra_ingredients.all()
-        )
-        if not copy.is_template:
-            rebuild_items(copy)
-    return copy
 
 
 def _selected_meals(request, *statuses):
@@ -76,79 +46,6 @@ def _selected_meals(request, *statuses):
             created_by=request.user, id__in=ids, is_template=False, status__in=statuses
         )
     )
-
-
-def _mark_cooked(meal, user, notes=""):
-    with transaction.atomic():
-        meal.status = PlannedMeal.STATUS_COOKED
-        meal.save(update_fields=["status", "updated_at"])
-        CookingLog.objects.create(user=user, planned_meal=meal, notes=notes)
-
-
-def _undo_cooked(meal):
-    """Put a cooked meal back in Ready to Cook, as if it had not been cooked."""
-    with transaction.atomic():
-        meal.status = PlannedMeal.STATUS_SHOPPED
-        meal.save(update_fields=["status", "updated_at"])
-        log = meal.cooking_logs.order_by("-cooked_at").first()
-        # A log with notes is something the user wrote, so it stays.
-        if log and not log.notes:
-            log.delete()
-
-
-def _finish_shopped_meals(user):
-    """
-    Move meals to Ready to Cook once every ingredient has been ticked off and
-    cleared from the shopping list. Returns the meals that moved.
-    """
-    outstanding = ShoppingItem.objects.filter(planned_meal=dj_models.OuterRef("pk")).exclude(
-        is_checked=True, is_cleared=True
-    )
-    finished = list(
-        PlannedMeal.objects.filter(
-            dj_models.Exists(ShoppingItem.objects.filter(planned_meal=dj_models.OuterRef("pk"))),
-            ~dj_models.Exists(outstanding),
-            created_by=user,
-            is_template=False,
-            status=PlannedMeal.STATUS_SHOPPING,
-        )
-    )
-    for meal in finished:
-        meal.status = PlannedMeal.STATUS_SHOPPED
-        meal.shopped_at = timezone.now()
-        meal.save(update_fields=["status", "shopped_at", "updated_at"])
-    return finished
-
-
-def _move_meal(meal, new_status):
-    """Move a meal to planned, shopping or shopped, and its items with it."""
-    old_status = meal.status
-    if new_status == old_status:
-        return
-    items = ShoppingItem.objects.filter(planned_meal=meal)
-
-    with transaction.atomic():
-        meal.status = new_status
-        if new_status == PlannedMeal.STATUS_SHOPPED:
-            meal.shopped_at = timezone.now()
-            # Items that never reached the shopping list don't need to appear on it.
-            skipped = old_status == PlannedMeal.STATUS_PLANNED
-            items.update(is_checked=True)
-            if skipped:
-                items.update(is_cleared=True)
-            else:
-                # The shopper likely picked up the same ingredients for other meals.
-                ShoppingItem.objects.filter(
-                    user_id=meal.created_by_id,
-                    planned_meal__status=PlannedMeal.STATUS_SHOPPING,
-                    ingredient_name__in=list(items.values_list("ingredient_name", flat=True)),
-                ).exclude(planned_meal=meal).update(is_checked=True)
-        else:
-            meal.shopped_at = None
-            items.update(is_checked=False, is_cleared=False)
-            if new_status == PlannedMeal.STATUS_PLANNED and not items.exists():
-                rebuild_items(meal)
-        meal.save(update_fields=["status", "shopped_at", "updated_at"])
 
 
 class PlannedMealViewSet(viewsets.ModelViewSet):
@@ -264,7 +161,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         ingredients, bringing back any that were removed.
         """
         meal = self.get_object()
-        _reject_template(meal)
+        reject_template(meal)
         with transaction.atomic():
             rebuild_items(meal)
         return Response(
@@ -281,10 +178,10 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         A cooked meal can only go back to shopped, which undoes the cook.
         """
         meal = self.get_object()
-        _reject_template(meal)
+        reject_template(meal)
         new_status = request.data.get("status")
         if meal.status == PlannedMeal.STATUS_COOKED and new_status == PlannedMeal.STATUS_SHOPPED:
-            _undo_cooked(meal)
+            undo_cooked(meal)
             return Response(PlannedMealListSerializer(self.get_object()).data)
         if meal.status == PlannedMeal.STATUS_COOKED or new_status not in (
             PlannedMeal.STATUS_PLANNED,
@@ -292,7 +189,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
             PlannedMeal.STATUS_SHOPPED,
         ):
             raise ValidationError({"detail": "This meal can't be moved there."})
-        _move_meal(meal, new_status)
+        move_meal(meal, new_status)
         return Response(PlannedMealListSerializer(meal).data)
 
     @action(detail=False, methods=["post"], url_path="shop")
@@ -301,7 +198,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         meals = _selected_meals(request, PlannedMeal.STATUS_PLANNED)
         with transaction.atomic():
             for meal in meals:
-                _move_meal(meal, PlannedMeal.STATUS_SHOPPING)
+                move_meal(meal, PlannedMeal.STATUS_SHOPPING)
         return Response({"ids": [meal.pk for meal in meals]})
 
     @action(detail=False, methods=["post"], url_path="mark-shopped")
@@ -312,7 +209,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         )
         with transaction.atomic():
             for meal in meals:
-                _move_meal(meal, PlannedMeal.STATUS_SHOPPED)
+                move_meal(meal, PlannedMeal.STATUS_SHOPPED)
         return Response({"ids": [meal.pk for meal in meals]})
 
     @action(detail=False, methods=["post"], url_path="stop-shopping")
@@ -321,7 +218,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         meals = _selected_meals(request, PlannedMeal.STATUS_SHOPPING)
         with transaction.atomic():
             for meal in meals:
-                _move_meal(meal, PlannedMeal.STATUS_PLANNED)
+                move_meal(meal, PlannedMeal.STATUS_PLANNED)
         return Response({"ids": [meal.pk for meal in meals]})
 
     @action(detail=False, methods=["post"], url_path="cook")
@@ -330,7 +227,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         meals = _selected_meals(request, PlannedMeal.STATUS_SHOPPED)
         with transaction.atomic():
             for meal in meals:
-                _mark_cooked(meal, request.user)
+                mark_cooked(meal, request.user)
         return Response({"ids": [meal.pk for meal in meals]})
 
     @action(detail=False, methods=["post"], url_path="remove")
@@ -356,7 +253,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
         Creates a CookingLog when transitioning to 'cooked'.
         """
         meal = self.get_object()
-        _reject_template(meal)
+        reject_template(meal)
         transitions = {
             PlannedMeal.STATUS_PLANNED: PlannedMeal.STATUS_SHOPPING,
             PlannedMeal.STATUS_SHOPPING: PlannedMeal.STATUS_SHOPPED,
@@ -370,9 +267,9 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
             )
 
         if next_status == PlannedMeal.STATUS_COOKED:
-            _mark_cooked(meal, request.user, request.data.get("notes", ""))
+            mark_cooked(meal, request.user, request.data.get("notes", ""))
         else:
-            _move_meal(meal, next_status)
+            move_meal(meal, next_status)
         return Response(
             PlannedMealDetailSerializer(meal, context={"request": request}).data
         )
@@ -383,7 +280,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
     def duplicate(self, request, pk=None):
         """Create a fresh planned meal from a template or any existing meal."""
         source = self.get_object()
-        copy = _copy_meal(
+        copy = copy_meal(
             source,
             user=request.user,
             planned_date=request.data.get("planned_date") or None,
@@ -397,7 +294,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="save-as-template")
     def save_as_template(self, request, pk=None):
         """Copy a meal into a new template, leaving the meal as it was."""
-        copy = _copy_meal(self.get_object(), user=request.user, is_template=True)
+        copy = copy_meal(self.get_object(), user=request.user, is_template=True)
         return Response(
             PlannedMealDetailSerializer(copy, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
@@ -420,27 +317,14 @@ class ShoppingItemViewSet(viewsets.ModelViewSet):
         meal_id = self.request.query_params.get("meal", "")
         if meal_id.isdigit():
             return qs.filter(planned_meal_id=meal_id)
-        return self._on_shopping_list(qs)
-
-    @staticmethod
-    def _on_shopping_list(qs):
-        """Manual items, plus those of meals that are being or have been shopped."""
-        return qs.filter(is_cleared=False).filter(
-            dj_models.Q(planned_meal__isnull=True)
-            | dj_models.Q(
-                planned_meal__status__in=[
-                    PlannedMeal.STATUS_SHOPPING,
-                    PlannedMeal.STATUS_SHOPPED,
-                ]
-            )
-        )
+        return on_shopping_list(qs)
 
     def perform_create(self, serializer):
         # Guard against attaching an item to another user's meal (IDOR).
         meal = serializer.validated_data.get("planned_meal")
         if meal is not None and meal.created_by_id != self.request.user.id:
             raise PermissionDenied("You can only add items to your own meals.")
-        _reject_template(meal)
+        reject_template(meal)
         serializer.save(user=self.request.user, is_auto_generated=False)
 
     def perform_update(self, serializer):
@@ -453,21 +337,14 @@ class ShoppingItemViewSet(viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         with transaction.atomic():
             instance.delete()
-            _finish_shopped_meals(self.request.user)
+            finish_shopped_meals(self.request.user)
 
     @action(detail=False, methods=["post"], url_path="clear-checked")
-    @transaction.atomic
     def clear_checked(self, request):
-        checked = self._on_shopping_list(
-            ShoppingItem.objects.filter(user=request.user, is_checked=True)
+        count, ready = clear_items(
+            request.user, ShoppingItem.objects.filter(user=request.user, is_checked=True)
         )
-        # Meals keep their ingredients; only the shopping list forgets them.
-        cleared = checked.filter(planned_meal__isnull=False).update(is_cleared=True)
-        deleted, _ = checked.filter(planned_meal__isnull=True).delete()
-        ready = _finish_shopped_meals(request.user)
-        return Response(
-            {"deleted": deleted + cleared, "ready": [meal.display_name for meal in ready]}
-        )
+        return Response({"deleted": count, "ready": [meal.display_name for meal in ready]})
 
     @action(detail=False, methods=["post"], url_path="bulk-check")
     def bulk_check(self, request):
@@ -501,7 +378,7 @@ class CookingLogViewSet(viewsets.ModelViewSet):
         meal = serializer.validated_data.get("planned_meal")
         if meal is None or meal.created_by_id != self.request.user.id:
             raise PermissionDenied("You can only log cooks for your own meals.")
-        _reject_template(meal)
+        reject_template(meal)
         serializer.save(user=self.request.user)
 
     def perform_update(self, serializer):
