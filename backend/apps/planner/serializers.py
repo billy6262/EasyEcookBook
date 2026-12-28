@@ -34,13 +34,18 @@ class PlannedMealListSerializer(serializers.ModelSerializer):
 
     display_name = serializers.SerializerMethodField()
     recipe_count = serializers.IntegerField(source="meal_recipes.count", read_only=True)
+    last_cooked_at = serializers.SerializerMethodField()
 
     class Meta:
         model = PlannedMeal
         fields = [
             "id", "name", "display_name", "planned_date", "status",
-            "is_template", "source_template", "shopped_at", "recipe_count", "created_at",
+            "is_template", "source_template", "shopped_at", "last_cooked_at",
+            "recipe_count", "created_at",
         ]
+
+    def get_last_cooked_at(self, obj: PlannedMeal):
+        return max((log.cooked_at for log in obj.cooking_logs.all()), default=None)
 
     def get_display_name(self, obj: PlannedMeal) -> str:
         return obj.display_name

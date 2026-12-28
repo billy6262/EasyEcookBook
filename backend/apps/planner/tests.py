@@ -217,6 +217,55 @@ class IngredientListTests(APITestCase):
         PlannedMeal.objects.filter(pk=self.meal_id).update(is_template=True)
         self.assertEqual(self.post(move, {"status": "shopped"}).status_code, 400)
 
+    def test_cook_and_remove_only_affect_own_ready_meals(self):
+        other = User.objects.create_user(email="other@example.com", password="test-password")
+        make = lambda **kw: PlannedMeal.objects.create(**{"created_by": self.user, **kw}).pk
+        ready, second = make(status="shopped"), make(status="shopped")
+        theirs = make(status="shopped", created_by=other)
+        template = make(status="shopped", is_template=True)
+        ids = [ready, theirs, template, self.meal_id]
+
+        self.assertEqual(self.post("meals/cook", {"ids": ids}).data, {"ids": [ready]})
+        self.assertEqual(PlannedMeal.objects.get(pk=ready).status, "cooked")
+        self.assertEqual(CookingLog.objects.get().planned_meal_id, ready)
+
+        removed = self.post("meals/remove", {"ids": [*ids, second]})
+        self.assertEqual(removed.data, {"ids": [second]})
+        self.assertFalse(PlannedMeal.objects.filter(pk=second).exists())
+        self.assertEqual(PlannedMeal.objects.filter(pk__in=ids).count(), 4)
+        self.assertEqual(self.post("meals/remove", {}).status_code, 400)
+
+    def test_undo_cooked(self):
+        self.post(f"meals/{self.meal_id}/move", {"status": "shopped"})
+        self.post("meals/cook", {"ids": [self.meal_id]})
+        listed = self.client.get("/api/planner/meals/", {"status": "cooked"}).data
+        self.assertEqual([m["id"] for m in listed], [self.meal_id])
+        self.assertIsNotNone(listed[0]["last_cooked_at"])
+
+        move = f"meals/{self.meal_id}/move"
+        self.assertEqual(self.post(move, {"status": "planned"}).status_code, 400)
+        undone = self.post(move, {"status": "shopped"}).data
+        self.assertEqual((undone["status"], undone["last_cooked_at"]), ("shopped", None))
+        self.assertFalse(CookingLog.objects.exists())
+
+        self.post(f"meals/{self.meal_id}/advance-status", {"notes": "Great"})
+        self.post(move, {"status": "shopped"})
+        self.assertEqual(CookingLog.objects.get().notes, "Great")
+
+    def test_edit_name_and_date(self):
+        url = f"/api/planner/meals/{self.meal_id}/"
+        data = self.client.patch(url, {"name": "Roast", "planned_date": "2027-01-02"}).data
+        self.assertEqual((data["name"], data["planned_date"]), ("Roast", "2027-01-02"))
+        self.assertEqual(self.client.patch(url, {"name": ""}).data["display_name"], "Ribs")
+        self.assertIsNone(
+            self.client.patch(url, {"planned_date": None}, format="json").data["planned_date"]
+        )
+        template = PlannedMeal.objects.create(is_template=True, created_by=self.user)
+        data = self.client.patch(
+            f"/api/planner/meals/{template.pk}/", {"name": "T", "planned_date": "2027-01-02"}
+        ).data
+        self.assertEqual((data["name"], data["planned_date"]), ("T", None))
+
     def test_migration_links_and_builds(self):
         self.add_recipe(self.tart)
         ShoppingItem.objects.update(meal_recipe=None)

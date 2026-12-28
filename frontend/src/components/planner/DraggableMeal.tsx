@@ -20,6 +20,8 @@ export default function DraggableMeal({ meal, disabled, children }: Props) {
     <div
       ref={setNodeRef}
       {...listeners}
+      // Stops the tap that follows a press and hold from opening the meal.
+      onTouchEnd={(e) => isDragging && e.cancelable && e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
       className={clsx(
         "select-none [-webkit-touch-callout:none]",

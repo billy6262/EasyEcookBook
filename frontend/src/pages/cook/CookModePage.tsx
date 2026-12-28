@@ -3,9 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { recipesApi, type Recipe } from "../../api/recipes";
 import { useWakeLock } from "../../hooks/useWakeLock";
+import { useTimers } from "../../hooks/useTimers";
 import { useCookSession } from "../../hooks/useCookSession";
 import RecipeTabBar from "../../components/cook/RecipeTabBar";
 import MealExtrasPanel from "../../components/cook/MealExtrasPanel";
+import TimerBar from "../../components/cook/TimerBar";
 import CookStepView from "../../components/cook/CookStepView";
 import IngredientChecklist from "../../components/cook/IngredientChecklist";
 import CookCompletionScreen from "../../components/cook/CookCompletionScreen";
@@ -23,6 +25,8 @@ export default function CookModePage() {
   const { isActive: wakeLockActive } = useWakeLock();
   const { session, setStep, toggleIngredient, markCompleted, clearSession } =
     useCookSession(recipeIds);
+
+  const { timers, now, start, togglePause, addMinute, remove } = useTimers();
 
   const [activeRecipeId, setActiveRecipeId] = useState(recipeIds[0] ?? 0);
 
@@ -137,26 +141,35 @@ export default function CookModePage() {
   return (
     <div className="min-h-dvh bg-gray-50 flex flex-col">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <header className="bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-20 flex-shrink-0">
-        <Link
-          to="/recipes"
-          className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
-        >
-          ← Exit
-        </Link>
-        <span className="text-sm font-semibold text-gray-800">Cook Mode</span>
-        {/* Wake lock indicator */}
-        <span
-          title={
-            wakeLockActive
-              ? "Screen will stay on"
-              : "Screen lock not active (browser limitation)"
-          }
-          className={`text-base ${wakeLockActive ? "text-yellow-500" : "text-gray-300"}`}
-        >
-          {wakeLockActive ? "☀️" : "🔅"}
-        </span>
-      </header>
+      <div className="sticky top-0 z-20 flex-shrink-0">
+        <header className="bg-white border-b px-4 py-3 flex items-center justify-between">
+          <Link
+            to="/recipes"
+            className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
+          >
+            ← Exit
+          </Link>
+          <span className="text-sm font-semibold text-gray-800">Cook Mode</span>
+          {/* Wake lock indicator */}
+          <span
+            title={
+              wakeLockActive
+                ? "Screen will stay on"
+                : "Screen lock not active (browser limitation)"
+            }
+            className={`text-base ${wakeLockActive ? "text-yellow-500" : "text-gray-300"}`}
+          >
+            {wakeLockActive ? "☀️" : "🔅"}
+          </span>
+        </header>
+        <TimerBar
+          timers={timers}
+          now={now}
+          onTogglePause={togglePause}
+          onAddMinute={addMinute}
+          onRemove={remove}
+        />
+      </div>
 
       {/* ── Tab bar ────────────────────────────────────────────────────────── */}
       <RecipeTabBar
@@ -200,6 +213,7 @@ export default function CookModePage() {
               }
               onPrev={handlePrev}
               onNext={handleNext}
+              onStartTimer={(label, seconds) => start(label, seconds, activeRecipe?.title ?? "")}
             />
             <IngredientChecklist
               ingredients={activeRecipe?.ingredients ?? []}

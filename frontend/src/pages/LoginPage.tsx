@@ -126,14 +126,6 @@ export default function LoginPage() {
             Register
           </Link>
         </p>
-        <p className="mt-2 text-sm text-center text-gray-500">
-          <Link
-            to="/password-reset"
-            className="text-gray-400 hover:text-gray-600"
-          >
-            Forgot password?
-          </Link>
-        </p>
         <p className="mt-4 pt-4 border-t text-sm text-center text-gray-400">
           <Link to="/about" className="hover:text-green-600">
             About this project ↗

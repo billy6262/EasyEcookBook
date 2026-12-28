@@ -9,6 +9,7 @@ import RecipesListPage from "./pages/recipes/RecipesListPage";
 import RecipeDetailPage from "./pages/recipes/RecipeDetailPage";
 import RecipeFormPage from "./pages/recipes/RecipeFormPage";
 import CookModePage from "./pages/cook/CookModePage";
+import WeekPage from "./pages/planner/WeekPage";
 import PlannerPage from "./pages/planner/PlannerPage";
 import NewMealPage from "./pages/planner/NewMealPage";
 import MealDetailPage from "./pages/planner/MealDetailPage";
@@ -60,6 +61,7 @@ export default function App() {
 
           {/* Planner routes */}
           <Route path="/planner" element={<PlannerPage />} />
+          <Route path="/planner/week" element={<WeekPage />} />
           <Route path="/planner/new" element={<NewMealPage />} />
           <Route path="/planner/shopping" element={<ShoppingListPage />} />
           <Route path="/planner/:id" element={<MealDetailPage />} />

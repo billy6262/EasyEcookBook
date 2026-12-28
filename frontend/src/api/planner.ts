@@ -31,6 +31,7 @@ export interface PlannedMeal {
   instructions?: string;         // detail serializer only
   extra_ingredients?: ExtraIngredient[]; // detail serializer only
   shopped_at: string | null;
+  last_cooked_at?: string | null; // list serializer only
   recipe_count?: number;        // list serializer only
   meal_recipes?: PlannedMealRecipe[]; // detail serializer only
   cooking_logs?: CookingLog[];   // detail serializer only
@@ -133,6 +134,12 @@ export const plannerApi = {
 
   shopMeals: (ids: number[]) =>
     apiClient.post<{ ids: number[] }>("/planner/meals/shop/", { ids }),
+
+  cookMeals: (ids: number[]) =>
+    apiClient.post<{ ids: number[] }>("/planner/meals/cook/", { ids }),
+
+  removeMeals: (ids: number[]) =>
+    apiClient.post<{ ids: number[] }>("/planner/meals/remove/", { ids }),
 
   duplicate: (mealId: number, plannedDate?: string | null) =>
     apiClient.post<PlannedMeal>(`/planner/meals/${mealId}/duplicate/`, {

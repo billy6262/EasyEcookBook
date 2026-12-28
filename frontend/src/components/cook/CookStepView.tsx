@@ -1,4 +1,5 @@
 import type { RecipeStep } from "../../api/recipes";
+import { splitStepTimes } from "../../utils/stepTimers";
 
 interface Props {
   step: RecipeStep;
@@ -7,6 +8,7 @@ interface Props {
   isLastStep: boolean;
   onPrev: () => void;
   onNext: () => void;
+  onStartTimer: (label: string, seconds: number) => void;
 }
 
 export default function CookStepView({
@@ -16,6 +18,7 @@ export default function CookStepView({
   isLastStep,
   onPrev,
   onNext,
+  onStartTimer,
 }: Props) {
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -43,7 +46,22 @@ export default function CookStepView({
       {/* Step content */}
       <div className="flex-1 flex flex-col justify-center overflow-y-auto">
         <p className="text-gray-900 text-xl lg:text-2xl leading-relaxed lg:leading-relaxed mb-6 break-words">
-          {step.description}
+          {splitStepTimes(step.description).map((part, i) => {
+            const { text, seconds } = part;
+            return seconds ? (
+              <button
+                key={i}
+                onClick={() => onStartTimer(text, seconds)}
+                title="Start a timer"
+                aria-label={`Start a timer for ${text}`}
+                className="inline text-green-700 dark:text-green-400 font-medium underline decoration-dotted underline-offset-4 hover:decoration-solid"
+              >
+                ⏱ {text}
+              </button>
+            ) : (
+              text
+            );
+          })}
         </p>
 
         {step.image && (

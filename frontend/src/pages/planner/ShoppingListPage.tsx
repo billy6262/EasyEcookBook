@@ -2,13 +2,22 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { plannerApi, type ShoppingItem } from "../../api/planner";
+import { AISLES, aisleFor } from "../../utils/aisles";
 
-type ViewMode = "grouped" | "flat";
+const VIEWS = { aisle: "Aisle", meal: "Meal", name: "A–Z" };
+type ViewMode = keyof typeof VIEWS;
+const VIEW_KEY = "easyecookbook_shopping_view";
+
+function loadView(): ViewMode {
+  const saved = localStorage.getItem(VIEW_KEY);
+  return saved && saved in VIEWS ? (saved as ViewMode) : "aisle";
+}
 
 interface MergedItem {
   key: string;
   ingredient_name: string;
-  quantity: string;
+  /** Total per unit, since different units can't be added together. */
+  amounts: Map<string, number>;
   is_checked: boolean;
   ids: number[];
   sources: string[];
@@ -19,27 +28,24 @@ function mergeItems(items: ShoppingItem[]): MergedItem[] {
   for (const item of items) {
     const key = item.ingredient_name.toLowerCase().trim();
     const existing = map.get(key);
-    const qty = item.quantity ? parseFloat(item.quantity) : null;
-    if (existing) {
-      if (qty !== null) {
-        const prevQty = parseFloat(existing.quantity) || 0;
-        existing.quantity = String(Math.round((prevQty + qty) * 1000) / 1000);
-      }
-      existing.ids.push(item.id);
-      if (item.planned_meal_name && !existing.sources.includes(item.planned_meal_name)) {
-        existing.sources.push(item.planned_meal_name);
-      }
-      if (!item.is_checked) existing.is_checked = false;
-    } else {
-      map.set(key, {
-        key,
-        ingredient_name: item.ingredient_name,
-        quantity: item.quantity ? String(parseFloat(item.quantity)) : "",
-        is_checked: item.is_checked,
-        ids: [item.id],
-        sources: item.planned_meal_name ? [item.planned_meal_name] : [],
-      });
+    const entry: MergedItem = existing ?? {
+      key,
+      ingredient_name: item.ingredient_name,
+      amounts: new Map(),
+      is_checked: true,
+      ids: [],
+      sources: [],
+    };
+    if (item.quantity) {
+      const total = (entry.amounts.get(item.unit) ?? 0) + parseFloat(item.quantity);
+      entry.amounts.set(item.unit, Math.round(total * 1000) / 1000);
     }
+    entry.ids.push(item.id);
+    if (item.planned_meal_name && !entry.sources.includes(item.planned_meal_name)) {
+      entry.sources.push(item.planned_meal_name);
+    }
+    if (!item.is_checked) entry.is_checked = false;
+    map.set(key, entry);
   }
   return Array.from(map.values()).sort((a, b) =>
     a.ingredient_name.localeCompare(b.ingredient_name)
@@ -48,7 +54,7 @@ function mergeItems(items: ShoppingItem[]): MergedItem[] {
 
 export default function ShoppingListPage() {
   const queryClient = useQueryClient();
-  const [viewMode, setViewMode] = useState<ViewMode>("grouped");
+  const [viewMode, setViewMode] = useState<ViewMode>(loadView);
   const [newItem, setNewItem] = useState("");
 
   const { data: items = [], isLoading } = useQuery({
@@ -98,6 +104,36 @@ export default function ShoppingListPage() {
   }
 
   const mergedItems = mergeItems(items);
+  const mergedGroups =
+    viewMode === "aisle"
+      ? AISLES.map((aisle) => ({
+          name: aisle as string,
+          items: mergedItems.filter((m) => aisleFor(m.ingredient_name) === aisle),
+        })).filter((group) => group.items.length > 0)
+      : [{ name: "", items: mergedItems }];
+
+  function MergedRow({ merged }: { merged: MergedItem }) {
+    const amount = Array.from(merged.amounts, ([unit, total]) => `${total} ${unit}`.trim()).join(" + ");
+    return (
+      <li>
+        <button
+          onClick={() => toggleMerged({ ids: merged.ids, checked: !merged.is_checked })}
+          className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-gray-50 transition-colors"
+        >
+          <span className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center text-xs font-bold transition-colors ${merged.is_checked ? "bg-green-500 border-green-500 text-white" : "border-gray-300"}`}>
+            {merged.is_checked ? "✓" : ""}
+          </span>
+          <span className={`text-sm flex-1 ${merged.is_checked ? "line-through text-gray-300" : "text-gray-800"}`}>
+            {amount && <span className="text-gray-400 mr-1.5">{amount}</span>}
+            {merged.ingredient_name}
+          </span>
+          {merged.sources.length > 0 && (
+            <span className="text-xs text-gray-400 text-right max-w-[45%] line-clamp-2">{merged.sources.join(", ")}</span>
+          )}
+        </button>
+      </li>
+    );
+  }
 
   function ItemRow({ item }: { item: ShoppingItem }) {
     const qty = item.quantity ? String(parseFloat(item.quantity)) : "";
@@ -138,18 +174,19 @@ export default function ShoppingListPage() {
         <div className="flex items-center gap-2">
           {/* View toggle */}
           <div className="flex rounded-lg border text-xs overflow-hidden">
-            <button
-              onClick={() => setViewMode("grouped")}
-              className={`px-3 py-2 ${viewMode === "grouped" ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
-            >
-              Grouped
-            </button>
-            <button
-              onClick={() => setViewMode("flat")}
-              className={`px-3 py-2 ${viewMode === "flat" ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
-            >
-              Merged
-            </button>
+            {(Object.keys(VIEWS) as ViewMode[]).map((view) => (
+              <button
+                key={view}
+                onClick={() => {
+                  setViewMode(view);
+                  localStorage.setItem(VIEW_KEY, view);
+                }}
+                aria-pressed={viewMode === view}
+                className={`px-3 py-2 ${viewMode === view ? "bg-green-600 text-white" : "text-gray-500 hover:bg-gray-50"}`}
+              >
+                {VIEWS[view]}
+              </button>
+            ))}
           </div>
           {checkedCount > 0 && (
             <button
@@ -174,8 +211,7 @@ export default function ShoppingListPage() {
             Choose planned meals to shop for →
           </Link>
         </div>
-      ) : viewMode === "grouped" ? (
-        /* ── Grouped view ──────────────────────────────────────────── */
+      ) : viewMode === "meal" ? (
         <div className="space-y-4">
           {Array.from(groups.values()).map((group) => (
             <div key={group.name} className="bg-white border rounded-xl overflow-hidden">
@@ -197,29 +233,19 @@ export default function ShoppingListPage() {
           ))}
         </div>
       ) : (
-        /* ── Flat merged view ──────────────────────────────────────── */
-        <div className="bg-white border rounded-xl overflow-hidden">
-          <ul className="px-4 divide-y">
-            {mergedItems.map((merged) => (
-              <li key={merged.key}>
-                <button
-                  onClick={() => toggleMerged({ ids: merged.ids, checked: !merged.is_checked })}
-                  className="w-full flex items-center gap-3 py-2.5 text-left hover:bg-gray-50 transition-colors"
-                >
-                  <span className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center text-xs font-bold transition-colors ${merged.is_checked ? "bg-green-500 border-green-500 text-white" : "border-gray-300"}`}>
-                    {merged.is_checked ? "✓" : ""}
-                  </span>
-                  <span className={`text-sm flex-1 ${merged.is_checked ? "line-through text-gray-300" : "text-gray-800"}`}>
-                    {merged.quantity && <span className="text-gray-400 mr-1.5">{merged.quantity}</span>}
-                    {merged.ingredient_name}
-                  </span>
-                  {merged.sources.length > 0 && (
-                    <span className="text-xs text-gray-400 text-right max-w-[45%] line-clamp-2">{merged.sources.join(", ")}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className="space-y-4">
+          {mergedGroups.map((group) => (
+            <div key={group.name} className="bg-white border rounded-xl overflow-hidden">
+              {group.name && (
+                <h2 className="px-4 py-2.5 bg-gray-50 border-b text-sm font-medium text-gray-700">
+                  {group.name}
+                </h2>
+              )}
+              <ul className="px-4 divide-y">
+                {group.items.map((merged) => <MergedRow key={merged.key} merged={merged} />)}
+              </ul>
+            </div>
+          ))}
         </div>
       )}
 

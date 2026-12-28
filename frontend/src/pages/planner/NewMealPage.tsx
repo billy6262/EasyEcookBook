@@ -15,7 +15,7 @@ export default function NewMealPage() {
   const queryClient = useQueryClient();
 
   const [name, setName] = useState("");
-  const [plannedDate, setPlannedDate] = useState("");
+  const [plannedDate, setPlannedDate] = useState(searchParams.get("date") ?? "");
   const [notes, setNotes] = useState("");
   const [isTemplate, setIsTemplate] = useState(searchParams.get("template") === "1");
   const [recipes, setRecipes] = useState<RecipeRow[]>([]);

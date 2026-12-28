@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { plannerApi, STATUS_NEXT_LABEL } from "../../api/planner";
 import { recipesApi, type Recipe } from "../../api/recipes";
 import MealExtras from "../../components/planner/MealExtras";
+import MealTitleEditor from "../../components/planner/MealTitleEditor";
 import StatusBadge from "../../components/planner/StatusBadge";
 
 export default function MealDetailPage() {
@@ -12,6 +13,7 @@ export default function MealDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const [editingTitle, setEditingTitle] = useState(false);
   const [cookNotesOpen, setCookNotesOpen] = useState(false);
   const [cookNotes, setCookNotes] = useState("");
   const [searchInput, setSearchInput] = useState("");
@@ -91,7 +93,12 @@ export default function MealDetailPage() {
     onSuccess: invalidate,
   });
 
-  const { mutate: planTemplate, isPending: planning, isError: planFailed } = useMutation({
+  const { mutate: undoCooked, isPending: undoing, isError: undoFailed } = useMutation({
+    mutationFn: () => plannerApi.moveMeal(mealId, "shopped"),
+    onSuccess: invalidate,
+  });
+
+  const { mutate: planCopy, isPending: planning, isError: planFailed } = useMutation({
     mutationFn: () => plannerApi.duplicate(mealId).then((r) => r.data),
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: ["planner-meals"] });
@@ -216,20 +223,44 @@ export default function MealDetailPage() {
             {meal.is_template && (
               <span className="text-xs text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">Template</span>
             )}
+            <button
+              onClick={() => setEditingTitle(true)}
+              className="text-sm text-green-600 hover:underline"
+            >
+              {meal.is_template ? "Rename" : "Edit name & date"}
+            </button>
           </div>
         </div>
 
         <div className="flex gap-2 flex-shrink-0">
           {meal.is_template && (
             <button
-              onClick={() => planTemplate()}
+              onClick={() => planCopy()}
               disabled={planning}
               className="px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 transition-colors"
             >
               {planning ? "Adding…" : "+ Add to Planned"}
             </button>
           )}
-          {!meal.is_template && recipeIds && (
+          {meal.status === "cooked" && (
+            <>
+              <button
+                onClick={() => planCopy()}
+                disabled={planning}
+                className="px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 transition-colors"
+              >
+                {planning ? "Adding…" : "Cook again"}
+              </button>
+              <button
+                onClick={() => undoCooked()}
+                disabled={undoing}
+                className="px-3 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              >
+                Move back to Ready
+              </button>
+            </>
+          )}
+          {!meal.is_template && meal.status !== "cooked" && recipeIds && (
             <Link
               to={`/cook?recipes=${recipeIds}&meal=${mealId}`}
               className="px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
@@ -253,6 +284,8 @@ export default function MealDetailPage() {
         </div>
       </div>
 
+      {editingTitle && <MealTitleEditor meal={meal} onClose={() => setEditingTitle(false)} />}
+
       {meal.is_template && (
         <p className="text-sm text-gray-500 -mt-2 mb-6">
           Adding this to Planned makes a separate copy to shop for and cook. Changes here only
@@ -261,6 +294,9 @@ export default function MealDetailPage() {
       )}
       {planFailed && (
         <p className="text-sm text-red-500 mb-4">Couldn't add this to Planned. Please try again.</p>
+      )}
+      {undoFailed && (
+        <p className="text-sm text-red-500 mb-4">Couldn't move this back. Please try again.</p>
       )}
 
       {/* Cook notes modal for mark-as-cooked */}

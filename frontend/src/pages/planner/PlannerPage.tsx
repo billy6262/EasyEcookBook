@@ -2,21 +2,21 @@ import { useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  MouseSensor,
-  TouchSensor,
   pointerWithin,
-  useSensor,
-  useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isMealStale, plannerApi, type PlannedMeal } from "../../api/planner";
+import CookedSection from "../../components/planner/CookedSection";
 import DraggableMeal from "../../components/planner/DraggableMeal";
 import MealCard from "../../components/planner/MealCard";
+import PlannerHeader from "../../components/planner/PlannerHeader";
 import PlannerSection, { type SectionId } from "../../components/planner/PlannerSection";
 import SelectableMeal from "../../components/planner/SelectableMeal";
+import SelectionBar from "../../components/planner/SelectionBar";
 import TemplateCard from "../../components/planner/TemplateCard";
+import { useMealDragSensors } from "../../hooks/useMealDragSensors";
 
 const STALENESS_KEY = "easyecookbook_staleness_days";
 
@@ -28,6 +28,29 @@ function loadStaleDays(): number {
     return 3;
   }
 }
+
+type Selection = { section: "ready" | "planned"; ids: Set<number> };
+
+const BULK_ACTIONS = {
+  shop: {
+    run: plannerApi.shopMeals,
+    done: (meals: string) => `Added ${meals} to your shopping list.`,
+    error: "Couldn't add these to your shopping list. Please try again.",
+  },
+  cook: {
+    run: plannerApi.cookMeals,
+    done: (meals: string) => `Marked ${meals} as cooked.`,
+    error: "Couldn't mark these as cooked. Please try again.",
+  },
+  remove: {
+    run: plannerApi.removeMeals,
+    done: (meals: string) => `Removed ${meals}.`,
+    error: "Couldn't remove these meals. Please try again.",
+  },
+};
+type BulkAction = keyof typeof BULK_ACTIONS;
+
+const countMeals = (n: number) => `${n} meal${n === 1 ? "" : "s"}`;
 
 type Drop = { hint: string; run: (meal: PlannedMeal) => Promise<unknown> };
 
@@ -81,14 +104,10 @@ export default function PlannerPage() {
 
   const queryClient = useQueryClient();
   const [dragged, setDragged] = useState<PlannedMeal | null>(null);
-  const [selected, setSelected] = useState<Set<number> | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [notice, setNotice] = useState<{ text: string; action: BulkAction; ids: number[] } | null>(null);
 
-  // A short press-and-hold starts a drag on touch, so the page still scrolls.
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
-  );
+  const sensors = useMealDragSensors();
   const drops = dragged ? dropsFor(dragged) : {};
 
   const drop = useMutation({
@@ -96,67 +115,127 @@ export default function PlannerPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["planner-meals"] }),
   });
 
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+  const handleDragEnd = ({ active, over, delta, activatorEvent }: DragEndEvent) => {
     setDragged(null);
     const meal = active.data.current?.meal as PlannedMeal;
+
+    // Press, hold and let go without moving selects the meal.
+    if (activatorEvent.type === "touchstart" && Math.hypot(delta.x, delta.y) < 10) {
+      if (!meal.is_template) startSelecting(meal.status === "shopped" ? "ready" : "planned", meal);
+      return;
+    }
+
     const action = over && dropsFor(meal)[over.id as SectionId];
     if (action) drop.mutate({ meal, run: action.run });
   };
 
-  const shop = useMutation({
-    mutationFn: (ids: number[]) => plannerApi.shopMeals(ids).then((res) => res.data.ids),
-    onSuccess: (ids) => {
-      queryClient.invalidateQueries({ queryKey: ["planner-meals"] });
-      setSelected(null);
-      setNotice(`Added ${ids.length} meal${ids.length === 1 ? "" : "s"} to your shopping list.`);
+  const bulk = useMutation({
+    mutationFn: ({ action, ids }: { action: BulkAction; ids: number[] }) =>
+      BULK_ACTIONS[action].run(ids).then((res) => res.data.ids),
+    onSuccess: (ids, { action }) => {
+      setSelection(null);
+      setNotice({
+        text: BULK_ACTIONS[action].done(countMeals(ids.length)),
+        action,
+        ids,
+      });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["planner-meals"] }),
   });
 
-  const selectable = plannedMeals.filter((m) => m.status === "planned");
-  const selectedIds = selectable.filter((m) => selected?.has(m.id)).map((m) => m.id);
+  const undoCooked = useMutation({
+    mutationFn: (ids: number[]) =>
+      Promise.all(ids.map((id) => plannerApi.moveMeal(id, "shopped"))),
+    onSuccess: () => setNotice(null),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["planner-meals"] }),
+  });
+
+  const selectable = {
+    ready: sortedShopped,
+    planned: plannedMeals.filter((m) => m.status === "planned"),
+  };
+  const selectedIds = selection
+    ? selectable[selection.section].filter((m) => selection.ids.has(m.id)).map((m) => m.id)
+    : [];
+  const allSelected =
+    selection !== null && selectedIds.length === selectable[selection.section].length;
+
+  const startSelecting = (section: Selection["section"], meal?: PlannedMeal) => {
+    setNotice(null);
+    bulk.reset();
+    setSelection({ section, ids: new Set(meal ? [meal.id] : []) });
+  };
 
   const toggle = (id: number) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
+    setSelection((prev) => {
+      if (!prev) return prev;
+      const ids = new Set(prev.ids);
+      if (!ids.delete(id)) ids.add(id);
+      return { ...prev, ids };
     });
+
+  const toggleAll = () =>
+    setSelection(
+      (prev) =>
+        prev && {
+          ...prev,
+          ids: new Set(allSelected ? [] : selectable[prev.section].map((m) => m.id)),
+        }
+    );
+
+  const runBulk = (action: BulkAction) => bulk.mutate({ action, ids: selectedIds });
+  const bulkDisabled = selectedIds.length === 0 || bulk.isPending;
+  const selectionBar = {
+    allSelected,
+    onToggleAll: toggleAll,
+    onCancel: () => setSelection(null),
+    error: bulk.isError ? BULK_ACTIONS[bulk.variables.action].error : null,
+  };
+
+  const renderMeal = (section: Selection["section"], meal: PlannedMeal) =>
+    selection?.section === section ? (
+      <SelectableMeal
+        key={meal.id}
+        meal={meal}
+        selected={selection.ids.has(meal.id)}
+        disabledReason={meal.status === "shopping" ? "Already on your shopping list" : undefined}
+        onToggle={() => toggle(meal.id)}
+      />
+    ) : (
+      <DraggableMeal key={meal.id} meal={meal}>
+        <MealCard meal={meal} staleDays={staleDays} />
+      </DraggableMeal>
+    );
 
   const staleCount = shoppedMeals.filter((m) => isMealStale(m, staleDays)).length;
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Meal Planner</h1>
-        <div className="flex gap-2">
-          <Link
-            to="/planner/shopping"
-            className="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition-colors"
-          >
-            🛒 Shopping List
-          </Link>
-          <Link
-            to="/planner/new"
-            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-          >
-            + New Meal
-          </Link>
-        </div>
-      </div>
+      <PlannerHeader />
 
       {notice && (
         <p
           role="status"
           className="flex flex-wrap items-center gap-x-2 mb-4 px-4 py-2 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg"
         >
-          {notice}
-          <Link to="/planner/shopping" className="font-medium underline">
-            View shopping list
-          </Link>
+          {notice.text}
+          {notice.action === "shop" && (
+            <Link to="/planner/shopping" className="font-medium underline">
+              View shopping list
+            </Link>
+          )}
+          {notice.action === "cook" && (
+            <button
+              onClick={() => undoCooked.mutate(notice.ids)}
+              disabled={undoCooked.isPending}
+              className="font-medium underline disabled:opacity-50"
+            >
+              Undo
+            </button>
+          )}
         </p>
       )}
-      {drop.isError && (
+      {(drop.isError || undoCooked.isError) && (
         <p role="alert" className="mb-4 text-sm text-red-500">
           Couldn't move that meal. Please try again.
         </p>
@@ -181,50 +260,77 @@ export default function PlannerPage() {
             isLoading={loadingShopped}
             empty="Nothing ready yet. Meals move here once you mark them as shopped."
             controls={
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="flex rounded-lg border text-xs overflow-hidden">
-                  {(["chrono", "alpha"] as const).map((sort) => (
-                    <button
-                      key={sort}
-                      onClick={() => setShopSort(sort)}
-                      aria-pressed={shopSort === sort}
-                      className={`px-3 py-2 sm:px-2 sm:py-1 ${
-                        shopSort === sort
-                          ? "bg-green-600 text-white"
-                          : "text-gray-500 hover:bg-gray-50"
-                      }`}
-                    >
-                      {sort === "chrono" ? "Date" : "A–Z"}
-                    </button>
-                  ))}
-                </div>
-                <label className="flex items-center gap-1 text-xs text-gray-400">
-                  {staleCount > 0 && (
-                    <span className="text-amber-600 mr-1">{staleCount} stale</span>
-                  )}
-                  ⚠ after
-                  <input
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={staleDays}
-                    onChange={(e) => {
-                      const v = Math.max(1, parseInt(e.target.value) || 3);
-                      setStaleDays(v);
-                      localStorage.setItem(STALENESS_KEY, String(v));
-                    }}
-                    className="w-12 border rounded px-1 py-1.5 sm:py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-green-500"
-                  />
-                  days
-                </label>
-              </div>
+              selection?.section === "ready" ? (
+                <SelectionBar {...selectionBar}>
+                  <button
+                    onClick={() => runBulk("cook")}
+                    disabled={bulkDisabled}
+                    className="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-40 transition-colors whitespace-nowrap"
+                  >
+                    ✓ Cooked
+                  </button>
+                  <button
+                    onClick={() =>
+                      window.confirm(
+                        `Remove ${countMeals(selectedIds.length)}? This cannot be undone.`
+                      ) && runBulk("remove")
+                    }
+                    disabled={bulkDisabled}
+                    className="px-3 py-2 border border-red-300 text-red-500 rounded-lg text-sm hover:bg-red-50 disabled:opacity-40 transition-colors"
+                  >
+                    Remove
+                  </button>
+                </SelectionBar>
+              ) : (
+                <>
+                  <button
+                    onClick={() => startSelecting("ready")}
+                    className="block text-sm text-green-600 hover:underline mb-3"
+                  >
+                    Select meals
+                  </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex rounded-lg border text-xs overflow-hidden">
+                      {(["chrono", "alpha"] as const).map((sort) => (
+                        <button
+                          key={sort}
+                          onClick={() => setShopSort(sort)}
+                          aria-pressed={shopSort === sort}
+                          className={`px-3 py-2 sm:px-2 sm:py-1 ${
+                            shopSort === sort
+                              ? "bg-green-600 text-white"
+                              : "text-gray-500 hover:bg-gray-50"
+                          }`}
+                        >
+                          {sort === "chrono" ? "Date" : "A–Z"}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="flex items-center gap-1 text-xs text-gray-400">
+                      {staleCount > 0 && (
+                        <span className="text-amber-600 mr-1">{staleCount} stale</span>
+                      )}
+                      ⚠ after
+                      <input
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={staleDays}
+                        onChange={(e) => {
+                          const v = Math.max(1, parseInt(e.target.value) || 3);
+                          setStaleDays(v);
+                          localStorage.setItem(STALENESS_KEY, String(v));
+                        }}
+                        className="w-12 border rounded px-1 py-1.5 sm:py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-green-500"
+                      />
+                      days
+                    </label>
+                  </div>
+                </>
+              )
             }
           >
-            {sortedShopped.map((meal) => (
-              <DraggableMeal key={meal.id} meal={meal}>
-                <MealCard meal={meal} staleDays={staleDays} />
-              </DraggableMeal>
-            ))}
+            {sortedShopped.map((meal) => renderMeal("ready", meal))}
           </PlannerSection>
 
           <PlannerSection
@@ -242,46 +348,19 @@ export default function PlannerPage() {
               </>
             }
             controls={
-              selected ? (
-                <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 mb-3 p-2 bg-white border rounded-xl shadow-sm">
+              selection?.section === "planned" ? (
+                <SelectionBar {...selectionBar}>
                   <button
-                    onClick={() => shop.mutate(selectedIds)}
-                    disabled={selectedIds.length === 0 || shop.isPending}
+                    onClick={() => runBulk("shop")}
+                    disabled={bulkDisabled}
                     className="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-40 transition-colors whitespace-nowrap"
                   >
-                    {shop.isPending ? "Adding…" : `🛒 Shop for ${selectedIds.length || "…"}`}
+                    {bulk.isPending ? "Adding…" : `🛒 Shop for ${selectedIds.length || "…"}`}
                   </button>
-                  <button
-                    onClick={() =>
-                      setSelected(
-                        selectedIds.length === selectable.length
-                          ? new Set()
-                          : new Set(selectable.map((m) => m.id))
-                      )
-                    }
-                    className="px-3 py-2 border rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-                  >
-                    {selectedIds.length === selectable.length ? "None" : "All"}
-                  </button>
-                  <button
-                    onClick={() => setSelected(null)}
-                    className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700"
-                  >
-                    Cancel
-                  </button>
-                  {shop.isError && (
-                    <p className="basis-full text-xs text-red-500">
-                      Couldn't add these to your shopping list. Please try again.
-                    </p>
-                  )}
-                </div>
-              ) : selectable.length > 0 ? (
+                </SelectionBar>
+              ) : selectable.planned.length > 0 ? (
                 <button
-                  onClick={() => {
-                    setNotice(null);
-                    shop.reset();
-                    setSelected(new Set());
-                  }}
+                  onClick={() => startSelecting("planned")}
                   className="text-sm text-green-600 hover:underline mb-3"
                 >
                   Select meals to shop for
@@ -289,20 +368,7 @@ export default function PlannerPage() {
               ) : null
             }
           >
-            {plannedMeals.map((meal) =>
-              selected ? (
-                <SelectableMeal
-                  key={meal.id}
-                  meal={meal}
-                  selected={selected.has(meal.id)}
-                  onToggle={() => toggle(meal.id)}
-                />
-              ) : (
-                <DraggableMeal key={meal.id} meal={meal}>
-                  <MealCard meal={meal} staleDays={staleDays} />
-                </DraggableMeal>
-              )
-            )}
+            {plannedMeals.map((meal) => renderMeal("planned", meal))}
           </PlannerSection>
 
           <PlannerSection
@@ -343,6 +409,8 @@ export default function PlannerPage() {
           )}
         </DragOverlay>
       </DndContext>
+
+      <CookedSection />
     </div>
   );
 }
