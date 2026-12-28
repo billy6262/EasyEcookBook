@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import ThemeToggle from "./ThemeToggle";
 
 const NAV_LINKS = [
@@ -15,6 +16,7 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  useLiveUpdates(!!user);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 

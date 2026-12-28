@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.search.apps.SearchConfig",
     "apps.scraper.apps.ScraperConfig",
     "apps.planner.apps.PlannerConfig",
+    "apps.homeassistant.apps.HomeAssistantConfig",
 ]
 
 MIDDLEWARE = [
@@ -62,6 +63,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "apps.events.middleware.GuestTokenMiddleware",
+    "apps.homeassistant.middleware.ChangeNotifyMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

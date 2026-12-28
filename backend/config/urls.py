@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 
 from apps.core.views import CsrfCookieView
+from apps.homeassistant.views import RevisionView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -16,6 +17,8 @@ urlpatterns = [
     path("api/events/", include("apps.events.urls")),
     path("api/search/", include("apps.search.urls")),
     path("api/planner/", include("apps.planner.urls")),
+    path("api/ha/", include("apps.homeassistant.urls")),
+    path("api/changes/", RevisionView.as_view(), name="changes"),
     path("api/scraper/", include("apps.scraper.urls")),
     path("api/admin/", include("apps.core.urls")),
 ]
