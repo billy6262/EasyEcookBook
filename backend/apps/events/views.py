@@ -10,7 +10,6 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from apps.core.demo import effective_user
 from apps.events import notifications
 from apps.events.models import (
     Event,
@@ -66,7 +65,7 @@ class EventViewSet(viewsets.ModelViewSet):
         return super().get_throttles()
 
     def get_queryset(self):
-        user = effective_user(self.request)
+        user = self.request.user
         if self.action == "list":
             if not user.is_authenticated:
                 return Event.objects.none()

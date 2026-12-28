@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import DemoBanner from "./DemoBanner";
 import ThemeToggle from "./ThemeToggle";
 
 const NAV_LINKS = [
@@ -23,7 +22,6 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <DemoBanner />
       <nav className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center gap-4">

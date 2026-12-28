@@ -2,7 +2,6 @@ import apiClient from "./client";
 
 export interface SiteSettings {
   registration_mode: "open" | "invite_only";
-  demo_enabled: boolean;
   updated_at: string;
 }
 
@@ -28,7 +27,6 @@ export interface AdminUser {
   is_active: boolean;
   is_staff: boolean;
   is_superuser: boolean;
-  is_demo: boolean;
   date_joined: string;
   last_login: string | null;
   recipe_count: number;

@@ -45,7 +45,7 @@ class User(AbstractUser):
     objects = UserManager()
 
     email = models.EmailField(unique=True)
-    # Marks the shared read-only demo account (writes blocked by middleware).
+    # Unused on this branch, which has no demo mode. Kept so migrations match Prod.
     is_demo = models.BooleanField(default=False)
 
     USERNAME_FIELD = "email"

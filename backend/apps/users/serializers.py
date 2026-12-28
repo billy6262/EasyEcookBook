@@ -3,7 +3,6 @@ import uuid
 from allauth.account import app_settings as allauth_account_settings
 from allauth.account.adapter import get_adapter
 from allauth.account.utils import setup_user_email
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
@@ -28,9 +27,9 @@ class UserDetailsSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "pk", "email", "username", "first_name", "last_name",
-            "is_staff", "is_superuser", "is_demo", "profile",
+            "is_staff", "is_superuser", "profile",
         ]
-        read_only_fields = ["email", "is_staff", "is_superuser", "is_demo"]
+        read_only_fields = ["email", "is_staff", "is_superuser"]
 
 
 class CustomRegisterSerializer(serializers.Serializer):
@@ -47,8 +46,6 @@ class CustomRegisterSerializer(serializers.Serializer):
 
     def validate_email(self, email: str) -> str:
         email = get_adapter().clean_email(email)
-        if email.casefold() == settings.DEMO_ACCOUNT_EMAIL.casefold():
-            raise serializers.ValidationError("This email address is reserved.")
         if allauth_account_settings.UNIQUE_EMAIL:
             if User.objects.filter(email__iexact=email).exists():
                 raise serializers.ValidationError(

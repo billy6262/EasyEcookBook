@@ -1,12 +1,9 @@
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-
-from apps.core.models import SiteSettings
 
 
 class Command(BaseCommand):
-    help = "Fail when production settings contain unsafe defaults or invalid demo setup."
+    help = "Fail when production settings contain unsafe defaults."
 
     def handle(self, *args, **options):
         errors = []
@@ -30,23 +27,6 @@ class Command(BaseCommand):
             errors.append("The public media URL must use HTTPS.")
         if any(marker in settings.SECRET_KEY.casefold() for marker in ("change-me", "dev-insecure")):
             errors.append("SECRET_KEY contains a placeholder value.")
-
-        site_settings = SiteSettings.objects.filter(pk=1).first()
-        if site_settings is not None and site_settings.demo_enabled:
-            if settings.DEMO_ACCOUNT_EMAIL.casefold() == settings.DEMO_SHOWCASE_EMAIL.casefold():
-                errors.append("Demo and showcase accounts must be different users.")
-            else:
-                User = get_user_model()
-                demo = User.objects.filter(email__iexact=settings.DEMO_ACCOUNT_EMAIL).first()
-                if (
-                    demo is None
-                    or not demo.is_demo
-                    or not demo.is_active
-                    or demo.is_staff
-                    or demo.is_superuser
-                    or demo.has_usable_password()
-                ):
-                    errors.append("The enabled demo account is missing or does not meet security requirements.")
 
         if errors:
             raise CommandError("\n".join(errors))

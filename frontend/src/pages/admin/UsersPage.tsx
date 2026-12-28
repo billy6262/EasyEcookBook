@@ -21,7 +21,7 @@ export default function UsersPage() {
   });
 
   const canEdit = (u: AdminUser) =>
-    u.pk !== me?.pk && !u.is_demo && !(u.is_superuser && !me?.is_superuser);
+    u.pk !== me?.pk && !(u.is_superuser && !me?.is_superuser);
 
   return (
     <div className="space-y-4">
@@ -53,9 +53,6 @@ export default function UsersPage() {
                 <tr key={u.pk} className="border-t">
                   <td className="px-4 py-3">
                     {u.email}
-                    {u.is_demo && (
-                      <span className="ml-2 text-xs text-gray-400">(demo)</span>
-                    )}
                   </td>
                   <td className="px-4 py-3 text-gray-500">{u.recipe_count}</td>
                   <td className="px-4 py-3 text-gray-500">

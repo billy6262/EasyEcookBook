@@ -26,7 +26,6 @@ REST_FRAMEWORK = {
 		**REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],  # type: ignore[name-defined]
 		"anon": "1000/hour",
 		"user": "10000/hour",
-		"demo_login": "100/hour",
 		"invite_validation": "300/hour",
 		"event_join": "300/hour",
 		"scraper": "100/hour",

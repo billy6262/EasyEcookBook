@@ -135,10 +135,9 @@ def delete_recipe(recipe_id: int) -> None:
 
 
 def _visibility_filter(request) -> str:
-    from apps.core.demo import effective_user
     from apps.recipes.models import Recipe
 
-    owner = effective_user(request)
+    owner = request.user
     if getattr(request.user, "is_staff", False):
         public_clause = f'visibility = "{Recipe.VISIBILITY_PUBLIC}"'
     else:
@@ -159,9 +158,8 @@ def search_recipe_ids(
         return None
 
     if mine:
-        from apps.core.demo import effective_user
 
-        filter_expr = f"created_by_id = {effective_user(request).id}"
+        filter_expr = f"created_by_id = {request.user.id}"
     else:
         filter_expr = _visibility_filter(request)
 

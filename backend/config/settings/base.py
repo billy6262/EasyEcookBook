@@ -62,7 +62,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "apps.events.middleware.GuestTokenMiddleware",
-    "apps.core.middleware.DemoReadOnlyMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -115,11 +114,6 @@ ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_EMAIL_VERIFICATION = env("ACCOUNT_EMAIL_VERIFICATION")
 ACCOUNT_UNIQUE_EMAIL = True
 
-# ── Read-only demo ─────────────────────────────────────────────────────────────
-# The demo account browses this user's content so recruiters see a populated app.
-DEMO_ACCOUNT_EMAIL = env("DEMO_ACCOUNT_EMAIL", default="demo@easyecookbook.local")
-DEMO_SHOWCASE_EMAIL = env("DEMO_SHOWCASE_EMAIL", default="andrew@amdorchak.top")
-
 # ── REST Framework ─────────────────────────────────────────────────────────────
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -135,7 +129,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/hour",
         "user": "1000/hour",
-        "demo_login": "10/hour",
         "invite_validation": "30/hour",
         "event_join": "20/hour",
         "scraper": "20/hour",

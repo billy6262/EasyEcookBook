@@ -5,7 +5,6 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from apps.core.demo import effective_user
 from apps.planner.ingredients import (
     add_extra_item,
     add_recipe_items,
@@ -163,7 +162,7 @@ class PlannedMealViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = PlannedMeal.objects.filter(
-            created_by=effective_user(self.request)
+            created_by=self.request.user
         ).prefetch_related("meal_recipes__recipe", "extra_ingredients", "cooking_logs")
 
         status_filter = self.request.query_params.get("status")
@@ -412,7 +411,7 @@ class ShoppingItemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = (
-            ShoppingItem.objects.filter(user=effective_user(self.request))
+            ShoppingItem.objects.filter(user=self.request.user)
             .select_related("planned_meal")
             .order_by("planned_meal", "added_at", "id")
         )
@@ -494,7 +493,7 @@ class CookingLogViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        return CookingLog.objects.filter(user=effective_user(self.request)).select_related(
+        return CookingLog.objects.filter(user=self.request.user).select_related(
             "planned_meal"
         )
 

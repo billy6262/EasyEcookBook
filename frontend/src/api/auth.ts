@@ -8,18 +8,13 @@ export interface User {
   last_name: string;
   is_staff: boolean;
   is_superuser: boolean;
-  is_demo: boolean;
 }
 
 export const authApi = {
   getUser: () => apiClient.get<User>("/auth/user/"),
 
-  getPublicSettings: () => apiClient.get<{ demo_enabled: boolean }>("/settings/public/"),
-
   login: (email: string, password: string) =>
     apiClient.post("/auth/login/", { email, password }),
-
-  demoLogin: () => apiClient.post("/auth/demo-login/"),
 
   logout: () => apiClient.post("/auth/logout/"),
 

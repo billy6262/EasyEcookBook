@@ -13,7 +13,7 @@ User = get_user_model()
 class SiteSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = SiteSettings
-        fields = ["registration_mode", "demo_enabled", "updated_at"]
+        fields = ["registration_mode", "updated_at"]
         read_only_fields = ["updated_at"]
 
 
@@ -46,12 +46,12 @@ class AdminUserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "pk", "email", "username", "first_name", "last_name",
-            "is_active", "is_staff", "is_superuser", "is_demo",
+            "is_active", "is_staff", "is_superuser",
             "date_joined", "last_login", "recipe_count",
         ]
         read_only_fields = [
             "pk", "email", "username", "first_name", "last_name",
-            "is_superuser", "is_demo", "date_joined", "last_login", "recipe_count",
+            "is_superuser", "date_joined", "last_login", "recipe_count",
         ]
 
 

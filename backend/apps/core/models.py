@@ -20,6 +20,7 @@ class SiteSettings(models.Model):
         choices=REGISTRATION_CHOICES,
         default=REGISTRATION_OPEN,
     )
+    # Unused on this branch, which has no demo mode. Kept so migrations match Prod.
     demo_enabled = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(

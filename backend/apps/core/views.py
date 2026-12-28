@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from dj_rest_auth.jwt_auth import set_jwt_cookies
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count
@@ -11,9 +10,7 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.recipes.models import Comment, Recipe
 from apps.scraper.models import ScrapedRecipe
@@ -97,11 +94,6 @@ class AdminUserViewSet(viewsets.ModelViewSet):
         if target.pk == actor.pk:
             return Response(
                 {"detail": "You cannot modify your own account here."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if target.is_demo:
-            return Response(
-                {"detail": "The demo account cannot be modified."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if "is_staff" in data and not actor.is_superuser:
@@ -227,51 +219,6 @@ class AdminStatsView(APIView):
                 ],
             }
         )
-
-
-# ── Read-only demo login (public) ────────────────────────────────────────────────
-class DemoLoginView(APIView):
-    permission_classes = [AllowAny]
-    throttle_scope = "demo_login"
-    throttle_classes = [ScopedRateThrottle]
-
-    def post(self, request):
-        site = SiteSettings.load()
-        if not site.demo_enabled:
-            return Response(
-                {"detail": "The demo is currently disabled."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        user = User.objects.filter(email__iexact=settings.DEMO_ACCOUNT_EMAIL).first()
-        if (
-            user is None
-            or not user.is_demo
-            or not user.is_active
-            or user.is_staff
-            or user.is_superuser
-            or user.has_usable_password()
-        ):
-            return Response(
-                {"detail": "The demo is temporarily unavailable."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-
-        refresh = RefreshToken.for_user(user)
-        response = Response({"detail": "Logged in to the read-only demo."})
-        set_jwt_cookies(response, str(refresh.access_token), str(refresh))
-        return response
-
-
-class PublicSiteSettingsView(APIView):
-    """Unauthenticated, minimal subset of SiteSettings safe to expose publicly."""
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-
-    def get(self, request):
-        site = SiteSettings.load()
-        return Response({"demo_enabled": site.demo_enabled})
 
 
 class CsrfCookieView(APIView):

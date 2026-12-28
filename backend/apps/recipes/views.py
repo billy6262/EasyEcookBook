@@ -7,7 +7,6 @@ from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 
-from apps.core.demo import effective_user
 from apps.search.meilisearch_client import search_recipe_ids
 from apps.planner.ingredients import refresh_recipe
 from apps.recipes.models import (
@@ -56,7 +55,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         return RecipeDetailSerializer
 
     def get_queryset(self):
-        user = effective_user(self.request)
+        user = self.request.user
         params = self.request.query_params
 
         mine = params.get("mine") == "true"
@@ -341,7 +340,7 @@ class CollectionViewSet(viewsets.ModelViewSet):
         return CollectionSerializer
 
     def get_queryset(self):
-        user = effective_user(self.request)
+        user = self.request.user
         base = Collection.objects.prefetch_related("memberships", "collection_recipes")
 
         # ?scope=public → discover other users' public collections
