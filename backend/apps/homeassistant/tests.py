@@ -121,3 +121,16 @@ class HomeAssistantTests(APITestCase):
         browser.post("/api/planner/shopping/", {"ingredient_name": "Milk"})
         self.assertEqual(browser.get("/api/changes/").data["revision"], before + 1)
         call.assert_called_once_with(url)
+
+    def test_meal_date_and_items_left(self):
+        lemons, _ = self.start_shopping()
+        self.post("items/check", {"ids": lemons["ids"], "checked": True})
+        meal = self.post(f"meals/{self.meal.pk}/date", {"date": "2027-01-02"}).data["meals"][0]
+        self.assertEqual((str(meal["date"]), meal["items"], meal["items_left"]), ("2027-01-02", 2, 1))
+        self.assertIsNone(self.post(f"meals/{self.meal.pk}/date").data["meals"][0]["date"])
+
+    def test_last_backup(self):
+        with self.settings(BACKUP_STATUS_FILE="/nowhere"):
+            self.assertIsNone(self.client.get("/api/ha/state/").data["last_backup"])
+        with self.settings(BACKUP_STATUS_FILE=__file__):
+            self.assertIsNotNone(self.client.get("/api/ha/state/").data["last_backup"])

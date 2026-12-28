@@ -113,6 +113,16 @@ class MealStatusView(LinkView):
         return Response(state_for(request.user))
 
 
+class MealDateView(LinkView):
+    def post(self, request, pk):
+        meal = get_object_or_404(
+            PlannedMeal, pk=pk, created_by=request.user, is_template=False
+        )
+        meal.planned_date = self.validated(DateSerializer)["date"]
+        meal.save(update_fields=["planned_date", "updated_at"])
+        return Response(state_for(request.user))
+
+
 class PlanTemplateView(LinkView):
     def post(self, request, pk):
         template = get_object_or_404(

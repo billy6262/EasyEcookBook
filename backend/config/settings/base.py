@@ -231,3 +231,6 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
+
+# The host's backup job touches this file after each good backup.
+BACKUP_STATUS_FILE = "/backup-status/last-success"
